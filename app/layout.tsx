@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
-import { StoreProvider } from "@/store/StoreProvider";
+import { StoreHydration } from "@/store/StoreHydration";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -29,7 +29,8 @@ export default function RootLayout({
   return (
     <html lang="es" className={`${dmSans.variable} ${playfair.variable}`}>
       <body>
-        <StoreProvider>{children}</StoreProvider>
+        <StoreHydration />
+        {children}
       </body>
     </html>
   );

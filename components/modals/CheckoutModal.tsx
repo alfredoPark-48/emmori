@@ -1,8 +1,9 @@
 "use client";
 
+import { cartSubtotal } from "@/lib/cart";
 import { money } from "@/lib/format";
 import type { CustomerDetails } from "@/lib/types";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 const PAYMENT_OPTIONS = [
   "Pago al recibir",
@@ -17,7 +18,9 @@ const PAYMENT_LABELS: Record<string, string> = {
 };
 
 export function CheckoutModal() {
-  const { user, subtotal, placeOrder } = useStore();
+  const user = useStore((s) => s.user);
+  const subtotal = useStore((s) => cartSubtotal(s.cart));
+  const placeOrder = useStore((s) => s.placeOrder);
   if (!user) return null;
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {

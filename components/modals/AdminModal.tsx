@@ -3,10 +3,11 @@
 import { money } from "@/lib/format";
 import { PRODUCTS } from "@/lib/products";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 export function AdminModal() {
-  const { orders, updateOrderStatus } = useStore();
+  const orders = useStore((s) => s.orders);
+  const updateOrderStatus = useStore((s) => s.updateOrderStatus);
   const total = orders.reduce((sum, order) => sum + order.subtotal, 0);
 
   return (

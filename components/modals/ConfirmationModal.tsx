@@ -3,10 +3,11 @@
 import { money } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { whatsappUrl } from "@/lib/whatsapp";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 export function ConfirmationModal({ order }: { order: Order }) {
-  const { openModal, showToast } = useStore();
+  const openModal = useStore((s) => s.openModal);
+  const showToast = useStore((s) => s.showToast);
 
   function sendWhatsApp() {
     const url = whatsappUrl(order);

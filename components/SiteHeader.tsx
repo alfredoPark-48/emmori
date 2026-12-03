@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Brand } from "./Brand";
 import { cartCount } from "@/lib/cart";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 const LINKS = [
   { href: "#inicio", label: "Inicio" },
@@ -13,7 +13,11 @@ const LINKS = [
 ];
 
 export function SiteHeader() {
-  const { cart, user, openCart, openModal, hydrated } = useStore();
+  const cart = useStore((s) => s.cart);
+  const user = useStore((s) => s.user);
+  const hydrated = useStore((s) => s.hydrated);
+  const openCart = useStore((s) => s.openCart);
+  const openModal = useStore((s) => s.openModal);
   const [navOpen, setNavOpen] = useState(false);
   const count = hydrated ? cartCount(cart) : 0;
 

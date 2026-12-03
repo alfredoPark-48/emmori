@@ -4,12 +4,12 @@ import { useState } from "react";
 import { money } from "@/lib/format";
 import { PRODUCTS } from "@/lib/products";
 import type { Filter } from "@/lib/types";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 const FILTERS: Filter[] = ["Todos", "Matcha", "Especiales"];
 
 export function MenuSection() {
-  const { addToCart } = useStore();
+  const addToCart = useStore((s) => s.addToCart);
   const [filter, setFilter] = useState<Filter>("Todos");
   const visible = PRODUCTS.filter(
     (p) => filter === "Todos" || p.category === filter,

@@ -1,10 +1,11 @@
 "use client";
 
 import { Brand } from "./Brand";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 export function SiteFooter() {
-  const { user, openModal } = useStore();
+  const user = useStore((s) => s.user);
+  const openModal = useStore((s) => s.openModal);
 
   return (
     <footer id="footer">

@@ -1,9 +1,11 @@
 "use client";
 
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 export function AccountModal() {
-  const { user, logout, openModal } = useStore();
+  const user = useStore((s) => s.user);
+  const logout = useStore((s) => s.logout);
+  const openModal = useStore((s) => s.openModal);
   if (!user) return null;
 
   return (

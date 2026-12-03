@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 /** Shell for every modal view: backdrop click, Escape key, close button. */
 export function Modal({ children }: { children: ReactNode }) {
-  const { modal, closeLayers } = useStore();
+  const modal = useStore((s) => s.modal);
+  const closeLayers = useStore((s) => s.closeLayers);
   const open = modal.kind !== "none";
 
   useEffect(() => {

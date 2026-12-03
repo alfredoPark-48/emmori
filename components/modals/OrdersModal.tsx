@@ -2,10 +2,11 @@
 
 import { money } from "@/lib/format";
 import { productById } from "@/lib/products";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 export function OrdersModal() {
-  const { orders, user } = useStore();
+  const orders = useStore((s) => s.orders);
+  const user = useStore((s) => s.user);
   if (!user) return null;
 
   const mine = orders.filter((order) => order.user === user.email);

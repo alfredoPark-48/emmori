@@ -1,7 +1,7 @@
 # Emmori Matcha — tienda online (prototipo funcional)
 
 Aplicación de comercio electrónico construida con **Next.js 16** (App Router),
-**React 19** y **TypeScript**.
+**React 19**, **TypeScript** y **Zustand** para el estado.
 
 ## Requisitos
 
@@ -51,11 +51,11 @@ components/
 lib/
   products.ts         # catálogo
   types.ts            # tipos compartidos
-  store.ts            # estado persistido (useSyncExternalStore)
   storage.ts          # acceso a localStorage
   cart.ts, format.ts, whatsapp.ts
 store/
-  StoreProvider.tsx   # contexto: acciones y estado de interfaz
+  useStore.ts         # store Zustand (persist) + migración de claves antiguas
+  StoreHydration.tsx  # rehidrata el store tras el montaje
 ```
 
 ## Configurar WhatsApp
@@ -85,6 +85,10 @@ Esta versión usa `localStorage` del navegador. No es una base de datos
 compartida ni un sistema seguro para producción:
 
 - Las cuentas y pedidos existen solo en el navegador/dispositivo donde se crean.
+- El carrito, la sesión y los pedidos se guardan juntos en `emmori_store`
+  (middleware `persist` de Zustand). Los datos creados por la versión anterior
+  se migran automáticamente desde `emmori_cart`, `emmori_user` y
+  `emmori_orders` la primera vez que se abre la aplicación.
 - Las contraseñas se guardan sin cifrar. No almacenes contraseñas reales ni
   datos bancarios.
 - El pago en línea está representado como flujo de demostración; no procesa

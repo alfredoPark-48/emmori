@@ -1,21 +1,19 @@
 "use client";
 
-import { cartCount } from "@/lib/cart";
+import { cartCount, cartSubtotal } from "@/lib/cart";
 import { money } from "@/lib/format";
 import { productById } from "@/lib/products";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 export function CartDrawer() {
-  const {
-    cart,
-    cartOpen,
-    subtotal,
-    user,
-    changeQty,
-    closeLayers,
-    openModal,
-    showToast,
-  } = useStore();
+  const cart = useStore((s) => s.cart);
+  const cartOpen = useStore((s) => s.cartOpen);
+  const user = useStore((s) => s.user);
+  const subtotal = useStore((s) => cartSubtotal(s.cart));
+  const changeQty = useStore((s) => s.changeQty);
+  const closeLayers = useStore((s) => s.closeLayers);
+  const openModal = useStore((s) => s.openModal);
+  const showToast = useStore((s) => s.showToast);
 
   const count = cartCount(cart);
 

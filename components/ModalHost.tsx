@@ -7,11 +7,11 @@ import { AuthModal } from "./modals/AuthModal";
 import { CheckoutModal } from "./modals/CheckoutModal";
 import { ConfirmationModal } from "./modals/ConfirmationModal";
 import { OrdersModal } from "./modals/OrdersModal";
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 /** Renders whichever modal view the store has active. */
 export function ModalHost() {
-  const { modal } = useStore();
+  const modal = useStore((s) => s.modal);
 
   if (modal.kind === "none") return null;
 

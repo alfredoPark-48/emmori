@@ -1,9 +1,11 @@
 "use client";
 
-import { useStore } from "@/store/StoreProvider";
+import { useStore } from "@/store/useStore";
 
 export function AuthModal({ mode }: { mode: "login" | "signup" }) {
-  const { login, signup, openModal } = useStore();
+  const login = useStore((s) => s.login);
+  const signup = useStore((s) => s.signup);
+  const openModal = useStore((s) => s.openModal);
   const isSignup = mode === "signup";
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
