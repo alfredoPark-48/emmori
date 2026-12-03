@@ -1,0 +1,49 @@
+export function Hero() {
+  return (
+    <section className="hero" id="inicio">
+      <div className="hero-copy">
+        <p className="eyebrow">SLOW DOWN · SIP SOMETHING GOOD</p>
+        <h1>
+          Un momento
+          <br />
+          <em>para ti.</em>
+        </h1>
+        <p className="hero-text">
+          Bebidas frías con matcha, hechas para acompañar tus pequeños momentos
+          favoritos.
+        </p>
+        <div className="hero-buttons">
+          <a className="button dark" href="#menu">
+            Descubrir menú
+          </a>
+          <a className="under-link" href="#nosotros">
+            Conoce Emmori ↗
+          </a>
+        </div>
+        <div className="hero-note">
+          <span className="tiny-dot" /> Preparado con intención. Disfrutado sin
+          prisa.
+        </div>
+      </div>
+      <div className="hero-art">
+        <div className="hero-orbit" />
+        <div className="hero-sticker">
+          YOUR DAILY
+          <br />
+          MATCHA
+          <br />
+          RITUAL ✳
+        </div>
+        <div className="hero-glass">
+          <div className="glass-ice i1" />
+          <div className="glass-ice i2" />
+          <div className="drink-layer" />
+          <div className="glass-label">
+            emmori<span>MATCHA</span>
+          </div>
+        </div>
+        <div className="hero-caption">MATCHA LATTE · ICED</div>
+      </div>
+    </section>
+  );
+}

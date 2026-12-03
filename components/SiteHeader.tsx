@@ -1,0 +1,61 @@
+"use client";
+
+import { useState } from "react";
+import { Brand } from "./Brand";
+import { cartCount } from "@/lib/cart";
+import { useStore } from "@/store/StoreProvider";
+
+const LINKS = [
+  { href: "#inicio", label: "Inicio" },
+  { href: "#menu", label: "Menú" },
+  { href: "#nosotros", label: "Nosotros" },
+  { href: "#logistica", label: "Cómo funciona" },
+];
+
+export function SiteHeader() {
+  const { cart, user, openCart, openModal, hydrated } = useStore();
+  const [navOpen, setNavOpen] = useState(false);
+  const count = hydrated ? cartCount(cart) : 0;
+
+  return (
+    <header className="site-header">
+      <a className="brand" href="#inicio" aria-label="Emmori Matcha inicio">
+        <Brand />
+      </a>
+      <nav className={`desktop-nav${navOpen ? " mobile-open" : ""}`}>
+        {LINKS.map((link) => (
+          <a key={link.href} href={link.href} onClick={() => setNavOpen(false)}>
+            {link.label}
+          </a>
+        ))}
+      </nav>
+      <div className="header-actions">
+        <button
+          className="text-button"
+          onClick={() =>
+            openModal(
+              user ? { kind: "account" } : { kind: "auth", mode: "login" },
+            )
+          }
+        >
+          Mi cuenta
+        </button>
+        <button
+          className="cart-button"
+          onClick={openCart}
+          aria-label="Abrir carrito"
+        >
+          Bolsa <span>{count}</span>
+        </button>
+        <button
+          className="menu-toggle"
+          onClick={() => setNavOpen((open) => !open)}
+          aria-label="Abrir menú"
+          aria-expanded={navOpen}
+        >
+          ☰
+        </button>
+      </div>
+    </header>
+  );
+}
