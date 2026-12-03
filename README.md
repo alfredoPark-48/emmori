@@ -33,7 +33,7 @@ npx tsc --noEmit  # verificación de tipos
 - Registro local de pedidos e historial del cliente.
 - Panel de administración de demostración para cambiar estados.
 - Diseño responsive para móvil y escritorio.
-- Sección explicativa del flujo logístico y las 7 C.
+- Sección explicativa del flujo logístico.
 
 ## Estructura
 
@@ -45,7 +45,7 @@ app/
   icon.svg            # favicon
 components/
   SiteHeader, Hero, Ticker, MenuSection, QuoteBand,
-  InfoSection, AcademicSection, SiteFooter        # secciones
+  InfoSection, SiteFooter                         # secciones
   CartDrawer, Overlay, Toast, Modal, ModalHost    # capas de interfaz
   modals/             # Auth, Account, Checkout, Confirmation, Orders, Admin
 lib/

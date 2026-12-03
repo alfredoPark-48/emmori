@@ -1,4 +1,3 @@
-import { AcademicSection } from "@/components/AcademicSection";
 import { Announcement } from "@/components/Announcement";
 import { CartDrawer } from "@/components/CartDrawer";
 import { Hero } from "@/components/Hero";
@@ -23,7 +22,6 @@ export default function Home() {
         <MenuSection />
         <QuoteBand />
         <InfoSection />
-        <AcademicSection />
       </main>
       <SiteFooter />
       <Overlay />
