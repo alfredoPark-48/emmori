@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Emmori Matcha — bebidas frías hechas para disfrutar tu momento.">
+  <title>Emmori Matcha | Matcha moments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="announcement">A little matcha moment, delivered to you ✳ Envíos a domicilio</div>
+  <header class="site-header">
+    <a class="brand" href="#inicio" aria-label="Emmori Matcha inicio">
+      <span class="brand-name">emmori</span><span class="brand-sub">MATCHA & LATTE</span>
+    </a>
+    <nav class="desktop-nav">
+      <a href="#inicio">Inicio</a><a href="#menu">Menú</a><a href="#nosotros">Nosotros</a><a href="#logistica">Cómo funciona</a>
+    </nav>
+    <div class="header-actions">
+      <button class="text-button" id="accountBtn">Mi cuenta</button>
+      <button class="cart-button" id="cartBtn" aria-label="Abrir carrito">Bolsa <span id="cartCount">0</span></button>
+      <button class="menu-toggle" id="menuToggle" aria-label="Abrir menú">☰</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="inicio">
+      <div class="hero-copy">
+        <p class="eyebrow">SLOW DOWN · SIP SOMETHING GOOD</p>
+        <h1>Un momento<br><em>para ti.</em></h1>
+        <p class="hero-text">Bebidas frías con matcha, hechas para acompañar tus pequeños momentos favoritos.</p>
+        <div class="hero-buttons"><a class="button dark" href="#menu">Descubrir menú</a><a class="under-link" href="#nosotros">Conoce Emmori ↗</a></div>
+        <div class="hero-note"><span class="tiny-dot"></span> Preparado con intención. Disfrutado sin prisa.</div>
+      </div>
+      <div class="hero-art">
+        <div class="hero-orbit"></div>
+        <div class="hero-sticker">YOUR DAILY<br>MATCHA<br>RITUAL ✳</div>
+        <div class="hero-glass"><div class="glass-ice i1"></div><div class="glass-ice i2"></div><div class="drink-layer"></div><div class="glass-label">emmori<span>MATCHA</span></div></div>
+        <div class="hero-caption">MATCHA LATTE · ICED</div>
+      </div>
+    </section>
+
+    <section class="ticker"><span>MADE FOR YOUR MOMENT</span><b>✳</b><span>GOOD DAYS START SLOW</span><b>✳</b><span>A LITTLE MATCHA JOY</span><b>✳</b></section>
+
+    <section class="section menu-section" id="menu">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE EMMORI MENU</p><h2>Encuentra tu <em>favorito.</em></h2></div>
+        <p class="section-description">Bebidas frías, sabores suaves y ese toque especial que transforma cualquier día.</p>
+      </div>
+      <div class="filters" id="filters">
+        <button class="filter active" data-filter="Todos">Todos</button>
+        <button class="filter" data-filter="Matcha">Matcha</button>
+        <button class="filter" data-filter="Especiales">Especiales</button>
+      </div>
+      <div class="product-grid" id="productGrid"></div>
+    </section>
+
+    <section class="quote-band" id="nosotros">
+      <div class="quote-mark">“</div>
+      <p>No necesitas una ocasión especial.<br><em>Haz especial tu momento.</em></p>
+      <span>THE EMMORI MOOD</span>
+    </section>
+
+    <section class="section info-section" id="logistica">
+      <div class="section-heading"><div><p class="eyebrow">A SIMPLE LITTLE PROCESS</p><h2>De nuestra barra<br><em>a tu puerta.</em></h2></div><p class="section-description">Queremos que pedir tu bebida sea tan sencillo como disfrutarla.</p></div>
+      <div class="steps">
+        <article><span>01</span><h3>Elige</h3><p>Explora el menú y agrega tus bebidas favoritas a la bolsa.</p></article>
+        <article><span>02</span><h3>Confirma</h3><p>Completa tus datos de entrega y revisa el resumen de tu pedido.</p></article>
+        <article><span>03</span><h3>Preparamos</h3><p>Verificamos disponibilidad, preparamos y empacamos tu pedido.</p></article>
+        <article><span>04</span><h3>Disfruta</h3><p>Recibe tu pedido a domicilio y consulta su estado desde tu cuenta.</p></article>
+      </div>
+    </section>
+
+    <section class="academic section">
+      <div><p class="eyebrow">BEHIND THE EXPERIENCE</p><h2>Una experiencia<br><em>bien pensada.</em></h2><p>Emmori integra experiencia de usuario, comunicación digital y operaciones de comercio electrónico.</p></div>
+      <div class="academic-links">
+        <a href="#footer" class="academic-link"><span>01</span><div><b>Las 7 C del e-commerce</b><small>Contexto, contenido, comunidad, customización, comunicación, conexión y comercio.</small></div><span>↗</span></a>
+        <a href="#footer" class="academic-link"><span>02</span><div><b>Modelo logístico</b><small>Pedido, inventario, preparación, distribución y entrega.</small></div><span>↗</span></a>
+        <a href="#footer" class="academic-link"><span>03</span><div><b>Atención al cliente</b><small>Canales de contacto y seguimiento de pedidos.</small></div><span>↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer">
+    <div class="footer-main"><div class="brand footer-brand"><span class="brand-name">emmori</span><span class="brand-sub">MATCHA & LATTE</span></div><p>A little matcha moment, wherever you are.</p><div class="footer-nav"><a href="#menu">Menú</a><a href="#logistica">Entregas</a><a href="#" id="ordersFooter">Mis pedidos</a><a href="#" id="adminLink">Administración</a></div></div>
+    <div class="footer-bottom"><span>© 2026 Emmori Matcha. Proyecto de comercio electrónico.</span><span>Hecho con calma ✳</span></div>
+  </footer>
+
+  <div class="overlay" id="overlay"></div>
+  <aside class="drawer" id="cartDrawer" aria-label="Carrito de compras">
+    <div class="drawer-head"><div><p class="eyebrow">YOUR SELECTION</p><h2>Tu bolsa <span id="drawerCount">(0)</span></h2></div><button class="close-btn" data-close>×</button></div>
+    <div class="drawer-content" id="cartItems"></div>
+    <div class="drawer-foot"><div class="subtotal"><span>Subtotal</span><b id="subtotal">$0.00</b></div><p class="micro">El costo de envío se confirma según tu zona.</p><button class="button dark full" id="checkoutBtn">Continuar con mi pedido</button></div>
+  </aside>
+
+  <div class="modal-wrap" id="modalWrap">
+    <div class="modal" id="modal"><button class="close-btn modal-close" data-close>×</button><div id="modalContent"></div></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
