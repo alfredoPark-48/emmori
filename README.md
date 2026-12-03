@@ -1,12 +1,32 @@
 # Emmori Matcha — tienda online (prototipo funcional)
 
-## Cómo abrir
-1. Descomprime `emmori_matcha_web.zip`.
-2. Abre `index.html` en Chrome, Safari o Firefox.
-3. Para una mejor experiencia de desarrollo, puedes usar la extensión Live Server de VS Code.
+Aplicación de comercio electrónico construida con **Next.js 16** (App Router),
+**React 19** y **TypeScript**.
 
-## Funciones de esta primera versión
-- Catálogo con filtros y precios editables en `app.js`.
+## Requisitos
+
+- Node.js 20 o superior
+- pnpm (este proyecto usa `pnpm-lock.yaml`)
+
+## Cómo ejecutar
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000
+```
+
+Otros comandos:
+
+```bash
+pnpm build        # compilación de producción
+pnpm start        # sirve la compilación de producción
+pnpm lint         # ESLint
+npx tsc --noEmit  # verificación de tipos
+```
+
+## Funciones
+
+- Catálogo con filtros por categoría y precios definidos en `lib/products.ts`.
 - Carrito con cantidades y subtotal.
 - Registro e inicio de sesión de demostración.
 - Checkout con datos de entrega a domicilio.
@@ -15,29 +35,75 @@
 - Diseño responsive para móvil y escritorio.
 - Sección explicativa del flujo logístico y las 7 C.
 
-## Importante: límites de demostración
-Esta versión usa `localStorage` del navegador. No es una base de datos compartida ni un sistema seguro para producción:
-- Las cuentas y pedidos existen solo en el navegador/dispositivo donde se crean.
-- No almacenes contraseñas reales ni datos bancarios.
-- El pago en línea está representado como flujo de demostración; no procesa cargos.
-- El botón de WhatsApp requiere configurar el número comercial en `app.js`.
+## Estructura
+
+```
+app/
+  layout.tsx          # fuentes (next/font), metadata, StoreProvider
+  page.tsx            # composición de la página
+  globals.css         # identidad visual completa
+  icon.svg            # favicon
+components/
+  SiteHeader, Hero, Ticker, MenuSection, QuoteBand,
+  InfoSection, AcademicSection, SiteFooter        # secciones
+  CartDrawer, Overlay, Toast, Modal, ModalHost    # capas de interfaz
+  modals/             # Auth, Account, Checkout, Confirmation, Orders, Admin
+lib/
+  products.ts         # catálogo
+  types.ts            # tipos compartidos
+  store.ts            # estado persistido (useSyncExternalStore)
+  storage.ts          # acceso a localStorage
+  cart.ts, format.ts, whatsapp.ts
+store/
+  StoreProvider.tsx   # contexto: acciones y estado de interfaz
+```
 
 ## Configurar WhatsApp
-En `app.js`, dentro de la función `checkout`, busca:
-`const phone="";`
-Sustituye el valor vacío por el número del negocio con código de país, solo dígitos. Ejemplo de formato para México: `5215512345678`. No uses un número de ejemplo en producción.
+
+El número del negocio se define por variable de entorno, no en el código:
+
+```bash
+cp .env.example .env.local
+```
+
+Edita `.env.local` y coloca el número con código de país, solo dígitos
+(formato para México: `5215512345678`):
+
+```
+NEXT_PUBLIC_WHATSAPP_PHONE=5215512345678
+```
+
+Si queda vacío, el botón "Enviar pedido por WhatsApp" muestra un aviso en lugar
+de abrir el enlace. No uses un número de ejemplo en producción.
+
+> Las variables `NEXT_PUBLIC_*` quedan expuestas en el navegador. Es correcto
+> para un número comercial público; nunca coloques credenciales ahí.
+
+## Importante: límites de demostración
+
+Esta versión usa `localStorage` del navegador. No es una base de datos
+compartida ni un sistema seguro para producción:
+
+- Las cuentas y pedidos existen solo en el navegador/dispositivo donde se crean.
+- Las contraseñas se guardan sin cifrar. No almacenes contraseñas reales ni
+  datos bancarios.
+- El pago en línea está representado como flujo de demostración; no procesa
+  cargos.
+- El panel de administración no tiene control de acceso: cualquier visitante
+  puede abrirlo desde el pie de página.
 
 ## Antes de publicar como tienda real
-1. Contratar/seleccionar hosting y dominio.
-2. Conectar backend y base de datos (por ejemplo, Supabase).
-3. Implementar autenticación segura con contraseñas cifradas gestionadas por el proveedor.
-4. Crear inventario y pedidos en servidor.
-5. Integrar una pasarela de pago disponible en México (por ejemplo, Mercado Pago o Stripe), con credenciales de prueba y luego producción.
-6. Validar pagos mediante notificaciones/webhooks en servidor.
-7. Configurar WhatsApp Business y políticas de entrega, privacidad, cambios y cancelaciones.
-8. Proteger el panel administrativo con roles y permisos.
 
-## Archivos
-- `index.html`: estructura de la tienda.
-- `styles.css`: identidad visual y adaptación móvil.
-- `app.js`: catálogo, carrito, registro demo, pedidos y panel demo.
+1. Contratar/seleccionar hosting y dominio (Vercel es el despliegue natural
+   para Next.js).
+2. Conectar backend y base de datos (por ejemplo, Supabase), moviendo catálogo
+   y pedidos a Route Handlers o Server Actions.
+3. Implementar autenticación segura con contraseñas cifradas gestionadas por el
+   proveedor.
+4. Crear inventario y pedidos en servidor.
+5. Integrar una pasarela de pago disponible en México (por ejemplo, Mercado Pago
+   o Stripe), con credenciales de prueba y luego producción.
+6. Validar pagos mediante notificaciones/webhooks en servidor.
+7. Configurar WhatsApp Business y políticas de entrega, privacidad, cambios y
+   cancelaciones.
+8. Proteger el panel administrativo con roles y permisos.
