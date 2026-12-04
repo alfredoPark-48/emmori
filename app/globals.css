@@ -22,3 +22,8 @@
 .customize-total b{font-size:14px;white-space:nowrap}
 .order-options{font-size:9px;color:var(--muted);font-style:normal}
 @media(max-width:420px){.option-list{grid-template-columns:1fr}}
+.footer-social{display:flex;justify-content:center;gap:14px;margin-top:34px}
+.footer-social a{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff2e;border-radius:30px;padding:9px 16px;font-size:10px;letter-spacing:.08em;color:#d8ddcf;transition:.2s}
+.footer-social a:hover{background:#ffffff14;border-color:#ffffff5c;color:#fff}
+.footer-social svg{width:15px;height:15px;flex:none}
+@media(max-width:420px){.footer-social{gap:10px}.footer-social a{padding:9px 13px}}

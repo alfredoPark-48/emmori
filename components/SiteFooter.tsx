@@ -1,6 +1,7 @@
 "use client";
 
 import { Brand } from "./Brand";
+import { SocialLinks } from "./SocialLinks";
 import { useStore } from "@/store/useStore";
 
 export function SiteFooter() {
@@ -39,6 +40,7 @@ export function SiteFooter() {
           </a>
         </div>
       </div>
+      <SocialLinks />
       <div className="footer-bottom">
         <span>© 2026 Emmori Matcha. Proyecto de comercio electrónico.</span>
         <span>Hecho con calma ✳</span>
