@@ -57,6 +57,7 @@ personalización se agrupa y suma cantidad. Las reglas viven en
 
 ```
 public/
+  hero-cup.png        # recorte sin fondo del latte clásico, para el hero
   products/           # fotografía de producto (3:4) servida por next/image
 app/
   layout.tsx          # fuentes (next/font), metadata, StoreProvider

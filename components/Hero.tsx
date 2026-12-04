@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { SOCIAL_HANDLE, SocialIcons } from "./SocialLinks";
 
 export function Hero() {
@@ -41,14 +42,14 @@ export function Hero() {
           <br />
           RITUAL ✳
         </div>
-        <div className="hero-glass">
-          <div className="glass-ice i1" />
-          <div className="glass-ice i2" />
-          <div className="drink-layer" />
-          <div className="glass-label">
-            emmori<span>MATCHA</span>
-          </div>
-        </div>
+        <Image
+          src="/hero-cup.png"
+          alt="Classic Matcha Latte de Emmori, servido frío con hielo"
+          width={543}
+          height={724}
+          priority
+          className="hero-cup"
+        />
         <div className="hero-caption">MATCHA LATTE · ICED</div>
       </div>
     </section>
