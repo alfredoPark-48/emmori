@@ -1,5 +1,3 @@
-export type Tone = "matcha" | "strawberry" | "vanilla" | "coco";
-
 export type Category = "Matcha" | "Especiales";
 
 export type Filter = "Todos" | Category;
@@ -11,7 +9,8 @@ export interface Product {
   desc: string;
   price: number;
   tag: string;
-  tone: Tone;
+  /** Path under /public. 3:4 portrait product shot. */
+  image: string;
 }
 
 export interface CartLine {

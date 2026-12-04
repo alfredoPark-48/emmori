@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { cartCount, cartSubtotal } from "@/lib/cart";
 import { money } from "@/lib/format";
 import { productById } from "@/lib/products";
@@ -62,7 +63,13 @@ export function CartDrawer() {
             return (
               <div className="cart-row" key={line.id}>
                 <div className="mini-art">
-                  <div className="mini-cup" />
+                  <Image
+                    src={product.image}
+                    alt=""
+                    fill
+                    sizes="65px"
+                    className="mini-photo"
+                  />
                 </div>
                 <div>
                   <b>{product.name}</b>

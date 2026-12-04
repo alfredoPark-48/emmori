@@ -38,6 +38,8 @@ npx tsc --noEmit  # verificación de tipos
 ## Estructura
 
 ```
+public/
+  products/           # fotografía de producto (3:4) servida por next/image
 app/
   layout.tsx          # fuentes (next/font), metadata, StoreProvider
   page.tsx            # composición de la página

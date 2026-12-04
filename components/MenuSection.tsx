@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { money } from "@/lib/format";
 import { PRODUCTS } from "@/lib/products";
@@ -46,7 +47,13 @@ export function MenuSection() {
           <article className="product-card" key={product.id}>
             <div className="product-art">
               <span className="product-tag">{product.tag}</span>
-              <div className={`cup drink-${product.tone}`} />
+              <Image
+                src={product.image}
+                alt={product.name}
+                fill
+                sizes="(max-width: 800px) 50vw, 33vw"
+                className="product-photo"
+              />
             </div>
             <div className="product-info">
               <div>

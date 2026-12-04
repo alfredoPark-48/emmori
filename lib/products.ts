@@ -8,7 +8,7 @@ export const PRODUCTS: Product[] = [
     desc: "Matcha suave con leche cremosa y hielo.",
     price: 75,
     tag: "BEST SELLER",
-    tone: "matcha",
+    image: "/products/classic.jpeg",
   },
   {
     id: "strawberry",
@@ -17,7 +17,7 @@ export const PRODUCTS: Product[] = [
     desc: "Matcha con un toque dulce de fresa.",
     price: 89,
     tag: "A LITTLE SWEET",
-    tone: "strawberry",
+    image: "/products/strawberry.jpeg",
   },
   {
     id: "vanilla",
@@ -26,7 +26,7 @@ export const PRODUCTS: Product[] = [
     desc: "Matcha frío con notas delicadas de vainilla.",
     price: 85,
     tag: "SOFT & SMOOTH",
-    tone: "vanilla",
+    image: "/products/vanilla.jpeg",
   },
   {
     id: "coco",
@@ -35,7 +35,7 @@ export const PRODUCTS: Product[] = [
     desc: "Matcha con un toque tropical de coco.",
     price: 89,
     tag: "TROPICAL MOOD",
-    tone: "coco",
+    image: "/products/coco.jpeg",
   },
 ];
 
