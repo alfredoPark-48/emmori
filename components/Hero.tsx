@@ -42,14 +42,16 @@ export function Hero() {
           <br />
           RITUAL ✳
         </div>
-        <Image
-          src="/hero-cup.png"
-          alt="Classic Matcha Latte de Emmori, servido frío con hielo"
-          width={543}
-          height={724}
-          priority
-          className="hero-cup"
-        />
+        <div className="hero-cup-wrap">
+          <Image
+            src="/hero-cup.png"
+            alt="Classic Matcha Latte de Emmori, servido frío con hielo"
+            width={543}
+            height={724}
+            priority
+            className="hero-cup"
+          />
+        </div>
         <div className="hero-caption">MATCHA LATTE · ICED</div>
       </div>
     </section>
