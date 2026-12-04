@@ -1,4 +1,5 @@
 import { money } from "./format";
+import { optionsSummary } from "./options";
 import { productById } from "./products";
 import type { Order } from "./types";
 
@@ -15,7 +16,9 @@ export function orderMessage(order: Order): string {
   const lines = order.items
     .map((line) => {
       const product = productById(line.id);
-      return product ? `${line.qty} x ${product.name}` : null;
+      return product
+        ? `${line.qty} x ${product.name} (${optionsSummary(line.options)})`
+        : null;
     })
     .filter(Boolean)
     .join("\n");

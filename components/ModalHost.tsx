@@ -5,6 +5,7 @@ import { AccountModal } from "./modals/AccountModal";
 import { AdminModal } from "./modals/AdminModal";
 import { AuthModal } from "./modals/AuthModal";
 import { CheckoutModal } from "./modals/CheckoutModal";
+import { CustomizeModal } from "./modals/CustomizeModal";
 import { ConfirmationModal } from "./modals/ConfirmationModal";
 import { OrdersModal } from "./modals/OrdersModal";
 import { useStore } from "@/store/useStore";
@@ -19,6 +20,9 @@ export function ModalHost() {
     <Modal>
       {modal.kind === "auth" && <AuthModal mode={modal.mode} />}
       {modal.kind === "account" && <AccountModal />}
+      {modal.kind === "customize" && (
+        <CustomizeModal productId={modal.productId} />
+      )}
       {modal.kind === "checkout" && <CheckoutModal />}
       {modal.kind === "confirmation" && <ConfirmationModal order={modal.order} />}
       {modal.kind === "orders" && <OrdersModal />}

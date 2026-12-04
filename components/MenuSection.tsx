@@ -10,7 +10,7 @@ import { useStore } from "@/store/useStore";
 const FILTERS: Filter[] = ["Todos", "Matcha", "Especiales"];
 
 export function MenuSection() {
-  const addToCart = useStore((s) => s.addToCart);
+  const openModal = useStore((s) => s.openModal);
   const [filter, setFilter] = useState<Filter>("Todos");
   const visible = PRODUCTS.filter(
     (p) => filter === "Todos" || p.category === filter,
@@ -64,9 +64,11 @@ export function MenuSection() {
             </div>
             <button
               className="add-button"
-              onClick={() => addToCart(product.id)}
+              onClick={() =>
+                openModal({ kind: "customize", productId: product.id })
+              }
             >
-              Agregar a mi bolsa +
+              Elegir opciones +
             </button>
           </article>
         ))}

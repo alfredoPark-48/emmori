@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { cartSubtotal } from "@/lib/cart";
+import { DEFAULT_OPTIONS, lineKey, type DrinkOptions } from "@/lib/options";
 import { read, remove, STORAGE_KEYS, write } from "@/lib/storage";
 import type {
   CartLine,
@@ -16,6 +17,7 @@ import type {
 export type ModalView =
   | { kind: "none" }
   | { kind: "auth"; mode: "login" | "signup" }
+  | { kind: "customize"; productId: string }
   | { kind: "account" }
   | { kind: "checkout" }
   | { kind: "confirmation"; order: Order }
@@ -36,8 +38,9 @@ interface StoreState {
   toast: string | null;
 
   // --- actions ---
-  addToCart: (id: string) => void;
-  changeQty: (id: string, delta: number) => void;
+  addToCart: (id: string, options: DrinkOptions) => void;
+  /** key comes from lineKey(): the same drink with different options is a separate line. */
+  changeQty: (key: string, delta: number) => void;
   openCart: () => void;
   closeLayers: () => void;
   openModal: (view: ModalView) => void;
@@ -76,24 +79,30 @@ export const useStore = create<StoreState>()(
 
       openModal: (view) => set({ modal: view }),
 
-      addToCart: (id) => {
+      addToCart: (id, options) => {
         const { cart } = get();
-        const existing = cart.find((line) => line.id === id);
+        const key = lineKey(id, options);
+        const existing = cart.find((line) => lineKey(line.id, line.options) === key);
         set({
           cart: existing
             ? cart.map((line) =>
-                line.id === id ? { ...line, qty: line.qty + 1 } : line,
+                lineKey(line.id, line.options) === key
+                  ? { ...line, qty: line.qty + 1 }
+                  : line,
               )
-            : [...cart, { id, qty: 1 }],
+            : [...cart, { id, qty: 1, options }],
         });
+        get().closeLayers();
         get().showToast("Agregado a tu bolsa ✳");
       },
 
-      changeQty: (id, delta) =>
+      changeQty: (key, delta) =>
         set({
           cart: get()
             .cart.map((line) =>
-              line.id === id ? { ...line, qty: line.qty + delta } : line,
+              lineKey(line.id, line.options)=== key
+                ? { ...line, qty: line.qty + delta }
+                : line,
             )
             .filter((line) => line.qty > 0),
         }),
@@ -166,7 +175,32 @@ export const useStore = create<StoreState>()(
     {
       name: STORAGE_KEYS.store,
       storage: createJSONStorage(() => localStorage),
-      version: 1,
+      version: 2,
+      /**
+       * v1 cart lines and order items predate drink options. Give them the
+       * defaults so carts and order history saved before customisation
+       * existed still load and price correctly.
+       */
+      migrate: (persisted, version) => {
+        const state = persisted as {
+          cart?: CartLine[];
+          user?: User | null;
+          orders?: Order[];
+        };
+        if (version >= 2) return state;
+        const withDefaults = (line: CartLine): CartLine => ({
+          ...line,
+          options: line.options ?? DEFAULT_OPTIONS,
+        });
+        return {
+          ...state,
+          cart: (state.cart ?? []).map(withDefaults),
+          orders: (state.orders ?? []).map((order) => ({
+            ...order,
+            items: (order.items ?? []).map(withDefaults),
+          })),
+        };
+      },
       // Only the data slice is persisted; UI state is per-visit.
       partialize: (state) => ({
         cart: state.cart,

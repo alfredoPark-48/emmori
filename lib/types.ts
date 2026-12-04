@@ -1,3 +1,5 @@
+import type { DrinkOptions } from "./options";
+
 export type Category = "Matcha" | "Especiales";
 
 export type Filter = "Todos" | Category;
@@ -16,6 +18,7 @@ export interface Product {
 export interface CartLine {
   id: string;
   qty: number;
+  options: DrinkOptions;
 }
 
 export interface User {

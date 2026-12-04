@@ -27,13 +27,30 @@ npx tsc --noEmit  # verificación de tipos
 ## Funciones
 
 - Catálogo con filtros por categoría y precios definidos en `lib/products.ts`.
-- Carrito con cantidades y subtotal.
+- Personalización por bebida: tipo de leche, cold foam y hielo.
+- Carrito con cantidades y subtotal, con líneas separadas por personalización.
 - Registro e inicio de sesión de demostración.
 - Checkout con datos de entrega a domicilio.
 - Registro local de pedidos e historial del cliente.
 - Panel de administración de demostración para cambiar estados.
 - Diseño responsive para móvil y escritorio.
 - Sección explicativa del flujo logístico.
+
+## Personalización y precios
+
+Cada bebida se configura antes de agregarse a la bolsa:
+
+| Opción | Valores | Recargo |
+| --- | --- | --- |
+| Leche | Entera, Deslactosada, Light, Coco | — |
+| Leche | Avena, Almendra | +$15 c/u |
+| Cold foam | Sí / No | +$15 |
+| Hielo | Con hielo / Sin hielo | — |
+
+Los recargos se aplican por unidad. La misma bebida con distinta
+personalización ocupa una línea separada en la bolsa; con la misma
+personalización se agrupa y suma cantidad. Las reglas viven en
+`lib/options.ts`.
 
 ## Estructura
 
@@ -49,10 +66,11 @@ components/
   SiteHeader, Hero, Ticker, MenuSection, QuoteBand,
   InfoSection, SiteFooter                         # secciones
   CartDrawer, Overlay, Toast, Modal, ModalHost    # capas de interfaz
-  modals/             # Auth, Account, Checkout, Confirmation, Orders, Admin
+  modals/             # Auth, Account, Customize, Checkout, Confirmation, Orders, Admin
 lib/
   products.ts         # catálogo
   types.ts            # tipos compartidos
+  options.ts          # leches, cold foam, hielo y sus recargos
   storage.ts          # acceso a localStorage
   cart.ts, format.ts, whatsapp.ts
 store/

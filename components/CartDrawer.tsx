@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { cartCount, cartSubtotal } from "@/lib/cart";
+import { cartCount, cartSubtotal, lineTotal, lineUnitPrice } from "@/lib/cart";
+import { lineKey, optionsSummary } from "@/lib/options";
 import { money } from "@/lib/format";
 import { productById } from "@/lib/products";
 import { useStore } from "@/store/useStore";
@@ -60,8 +61,9 @@ export function CartDrawer() {
           cart.map((line) => {
             const product = productById(line.id);
             if (!product) return null;
+            const key = lineKey(line.id, line.options);
             return (
-              <div className="cart-row" key={line.id}>
+              <div className="cart-row" key={key}>
                 <div className="mini-art">
                   <Image
                     src={product.image}
@@ -73,28 +75,25 @@ export function CartDrawer() {
                 </div>
                 <div>
                   <b>{product.name}</b>
-                  <small>
-                    {money(product.price)} · {product.category}
-                  </small>
+                  <small>{optionsSummary(line.options)}</small>
+                  <small>{money(lineUnitPrice(line))} c/u</small>
                   <div className="qty">
                     <button
-                      onClick={() => changeQty(line.id, -1)}
+                      onClick={() => changeQty(key, -1)}
                       aria-label={`Quitar uno de ${product.name}`}
                     >
                       −
                     </button>
                     <span>{line.qty}</span>
                     <button
-                      onClick={() => changeQty(line.id, 1)}
+                      onClick={() => changeQty(key, 1)}
                       aria-label={`Agregar uno de ${product.name}`}
                     >
                       +
                     </button>
                   </div>
                 </div>
-                <span className="cart-price">
-                  {money(product.price * line.qty)}
-                </span>
+                <span className="cart-price">{money(lineTotal(line))}</span>
               </div>
             );
           })

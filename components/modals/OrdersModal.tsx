@@ -1,6 +1,7 @@
 "use client";
 
 import { money } from "@/lib/format";
+import { lineKey, optionsSummary } from "@/lib/options";
 import { productById } from "@/lib/products";
 import { useStore } from "@/store/useStore";
 
@@ -29,8 +30,12 @@ export function OrdersModal() {
               {order.items.map((line) => {
                 const product = productById(line.id);
                 return (
-                  <span key={line.id}>
+                  <span key={lineKey(line.id, line.options)}>
                     {line.qty} × {product?.name ?? line.id}
+                    <br />
+                    <i className="order-options">
+                      {optionsSummary(line.options)}
+                    </i>
                     <br />
                   </span>
                 );
