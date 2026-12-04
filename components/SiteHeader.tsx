@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Brand } from "./Brand";
+import { SocialIcons } from "./SocialLinks";
 import { cartCount } from "@/lib/cart";
 import { useStore } from "@/store/useStore";
 
@@ -32,8 +33,11 @@ export function SiteHeader() {
             {link.label}
           </a>
         ))}
+        {/* only rendered in the open mobile nav; the header row has its own */}
+        <SocialIcons className="in-nav" />
       </nav>
       <div className="header-actions">
+        <SocialIcons className="in-header" />
         <button
           className="text-button"
           onClick={() =>

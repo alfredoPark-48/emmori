@@ -27,3 +27,15 @@
 .footer-social a:hover{background:#ffffff14;border-color:#ffffff5c;color:#fff}
 .footer-social svg{width:15px;height:15px;flex:none}
 @media(max-width:420px){.footer-social{gap:10px}.footer-social a{padding:9px 13px}}
+.social-icons{display:flex;align-items:center;gap:6px}
+.social-icons a{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--ink);transition:.2s}
+.social-icons a:hover{background:var(--cream);color:var(--green)}
+.social-icons svg{width:16px;height:16px}
+.social-icons.in-nav{display:none}
+.hero-social{display:flex;align-items:center;gap:10px;margin-top:20px}
+.hero-social-label{font-size:9px;letter-spacing:.2em;color:var(--green);font-weight:700}
+.hero-social .social-icons a{color:var(--deep)}
+.hero-social .social-icons a:hover{background:#e7eada}
+.hero-social-handle{font-size:10px;letter-spacing:.06em;color:#6a7060}
+@media(max-width:800px){.social-icons.in-header{display:none}.social-icons.in-nav{display:flex;justify-content:center;gap:10px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}}
+@media(max-width:420px){.hero-social{gap:7px}.hero-social-handle{font-size:9px}}

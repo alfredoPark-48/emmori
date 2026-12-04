@@ -34,7 +34,7 @@ npx tsc --noEmit  # verificación de tipos
 - Registro local de pedidos e historial del cliente.
 - Panel de administración de demostración para cambiar estados.
 - Diseño responsive para móvil y escritorio.
-- Enlaces a Instagram y TikTok en el pie de página.
+- Enlaces a Instagram y TikTok en el encabezado, el hero y el pie de página.
 - Sección explicativa del flujo logístico.
 
 ## Personalización y precios

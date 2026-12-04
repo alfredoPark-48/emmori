@@ -1,3 +1,5 @@
+import { SOCIAL_HANDLE, SocialIcons } from "./SocialLinks";
+
 export function Hero() {
   return (
     <section className="hero" id="inicio">
@@ -23,6 +25,11 @@ export function Hero() {
         <div className="hero-note">
           <span className="tiny-dot" /> Preparado con intención. Disfrutado sin
           prisa.
+        </div>
+        <div className="hero-social">
+          <span className="hero-social-label">SÍGUENOS</span>
+          <SocialIcons />
+          <span className="hero-social-handle">{SOCIAL_HANDLE}</span>
         </div>
       </div>
       <div className="hero-art">

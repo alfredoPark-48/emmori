@@ -22,6 +22,46 @@ const SOCIALS = [
   },
 ] as const;
 
+export const SOCIAL_HANDLE = "@emmorimatcha";
+
+function Icon({ social }: { social: (typeof SOCIALS)[number] }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      fill={social.filled ? "currentColor" : "none"}
+      stroke={social.filled ? "none" : "currentColor"}
+      strokeWidth={social.filled ? undefined : 1.6}
+    >
+      {social.icon}
+    </svg>
+  );
+}
+
+const label = (name: string) =>
+  `${name}: ${SOCIAL_HANDLE} (abre en una pestaña nueva)`;
+
+/** Icon-only row, for the header and the hero. */
+export function SocialIcons({ className = "" }: { className?: string }) {
+  return (
+    <div className={`social-icons ${className}`.trim()}>
+      {SOCIALS.map((social) => (
+        <a
+          key={social.name}
+          href={social.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={label(social.name)}
+        >
+          <Icon social={social} />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/** Labelled pills, for the footer. */
 export function SocialLinks() {
   return (
     <div className="footer-social">
@@ -31,18 +71,9 @@ export function SocialLinks() {
           href={social.href}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`${social.name}: @emmorimatcha (abre en una pestaña nueva)`}
+          aria-label={label(social.name)}
         >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            focusable="false"
-            fill={social.filled ? "currentColor" : "none"}
-            stroke={social.filled ? "none" : "currentColor"}
-            strokeWidth={social.filled ? undefined : 1.6}
-          >
-            {social.icon}
-          </svg>
+          <Icon social={social} />
           <span>{social.name}</span>
         </a>
       ))}
