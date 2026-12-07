@@ -28,12 +28,10 @@ export async function POST(request: Request) {
     const user = await currentUser();
     if (!user) return fail("Inicia sesión para completar tu pedido.", 401);
 
-    const body = (await request.json()) as {
-      items?: unknown;
-      customer?: unknown;
-    };
-    // The order is attached to the session's user, never to an id in the body.
-    const order = await createOrder(user.id, body.items, body.customer);
+    const body = (await request.json()) as { customer?: unknown };
+    // Attached to the session's user, never to an id in the body; the items
+    // come from that user's cart, so the request cannot choose them.
+    const order = await createOrder(user.id, body.customer);
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
     if (error instanceof InvalidOrder) return fail(error.message, 400);

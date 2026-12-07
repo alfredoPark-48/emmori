@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { query, withTransaction } from "./db";
-import { MILKS, type DrinkOptions, type MilkId, optionsSurcharge } from "@/lib/options";
+import { DEFAULT_OPTIONS, type MilkId, optionsSurcharge } from "@/lib/options";
+import { takeCartForOrder } from "./cart";
 import { productById } from "@/lib/products";
 import {
   ORDER_STATUSES,
@@ -21,43 +22,23 @@ export class InvalidOrder extends Error {
   }
 }
 
-const MAX_QTY = 99;
-const MILK_IDS = new Set<string>(MILKS.map((milk) => milk.id));
-
 /**
- * Validates what the browser sent and prices it from the server's own
- * catalogue. Nothing about money is taken from the request: a tampered
- * payload can change what is ordered, never what it costs.
+ * Prices the cart the server is holding. The browser sends no items and no
+ * money: what is ordered comes from cart_items and what it costs comes from
+ * the catalogue, so neither can be dictated by a request.
  */
-function priceCart(input: unknown): Array<CartLine & { unitPrice: number }> {
-  if (!Array.isArray(input) || input.length === 0) {
-    throw new InvalidOrder("Tu bolsa está vacía.");
-  }
-  if (input.length > 50) throw new InvalidOrder("Demasiados productos.");
+function priceCart(lines: CartLine[]): Array<CartLine & { unitPrice: number }> {
+  if (lines.length === 0) throw new InvalidOrder("Tu bolsa está vacía.");
 
-  return input.map((raw) => {
-    const line = (raw ?? {}) as Record<string, unknown>;
-    const product = typeof line.id === "string" ? productById(line.id) : undefined;
+  return lines.map((line) => {
+    const product = productById(line.id);
+    // A drink withdrawn from the menu while it sat in someone's bag.
     if (!product) throw new InvalidOrder("Un producto ya no está disponible.");
 
-    const qty = Number(line.qty);
-    if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) {
-      throw new InvalidOrder("Cantidad inválida.");
-    }
-
-    const opts = (line.options ?? {}) as Record<string, unknown>;
-    if (typeof opts.milk !== "string" || !MILK_IDS.has(opts.milk)) {
-      throw new InvalidOrder("Tipo de leche inválido.");
-    }
-    const options: DrinkOptions = {
-      milk: opts.milk as MilkId,
-      coldFoam: Boolean(opts.coldFoam),
-      ice: Boolean(opts.ice),
-    };
-
+    const options = line.options ?? DEFAULT_OPTIONS;
     return {
       id: product.id,
-      qty,
+      qty: line.qty,
       options,
       unitPrice: toCents(product.price + optionsSurcharge(options)),
     };
@@ -153,17 +134,19 @@ async function hydrate(rows: OrderRow[]): Promise<Order[]> {
 
 export async function createOrder(
   userId: string,
-  rawItems: unknown,
   rawCustomer: unknown,
 ): Promise<Order> {
-  const lines = priceCart(rawItems);
   const customer = readCustomer(rawCustomer);
-  const subtotal = lines.reduce(
-    (total, line) => total + line.unitPrice * line.qty,
-    0,
-  );
 
   return withTransaction(async (client: PoolClient) => {
+    // Read and empty the cart inside the transaction, so a double submit
+    // cannot turn one bag into two orders.
+    const lines = priceCart(await takeCartForOrder(client, userId));
+    const subtotal = lines.reduce(
+      (total, line) => total + line.unitPrice * line.qty,
+      0,
+    );
+
     const { rows } = await client.query<OrderRow>(
       `INSERT INTO orders
          (id, user_id, subtotal, payment, recipient, phone, address, reference, notes)

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { createSessionToken, hashPassword, verifyPassword } from "@/lib/server/auth";
+import { hashPassword, verifyPassword } from "@/lib/server/auth";
 import { findUserForLogin } from "@/lib/server/users";
-import { fail, handleError, readCredentials, setSessionCookie } from "../_shared";
+import { completeSignIn, fail, handleError, readCredentials } from "../_shared";
 
 /** Hashed once per process, purely to give unknown addresses equal cost. */
 const decoyHash = hashPassword("emmori-decoy-never-matches");
@@ -27,10 +27,7 @@ export async function POST(request: Request) {
       name: record.name,
       role: record.role,
     };
-    return setSessionCookie(
-      NextResponse.json({ user }),
-      createSessionToken(user.id),
-    );
+    return completeSignIn(NextResponse.json({ user }), user.id);
   } catch (error) {
     return handleError(error);
   }

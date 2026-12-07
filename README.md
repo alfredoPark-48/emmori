@@ -74,17 +74,43 @@ El rol se comprueba en el servidor en cada petición, no en el navegador: un
 `guest` que llame directo a la API recibe 403. La copia del usuario que tiene
 el navegador solo sirve para dibujar la interfaz.
 
+## La bolsa
+
+La bolsa vive en PostgreSQL, nunca en el navegador. Quien no ha entrado
+tiene su propia bolsa, identificada por una cookie firmada de visitante; al
+entrar, esa bolsa se suma a la de su cuenta y la del visitante se borra.
+
+Esto importa en un equipo compartido: antes la bolsa quedaba en
+`localStorage` y al cerrar sesión no se limpiaba, así que la siguiente
+persona heredaba lo que había elegido la anterior. Ahora la bolsa pertenece a
+la cuenta, se queda esperando ahí para la próxima vez, y en pantalla se vacía
+al cerrar sesión.
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /api/cart` | Lee la bolsa; no crea nada, así una visita de paso no deja filas |
+| `POST /api/cart` | Agrega una bebida (misma bebida y opciones = sube la cantidad) |
+| `PATCH /api/cart` | Sube o baja de uno en uno; al llegar a cero se quita la línea |
+| `DELETE /api/cart` | Vacía la bolsa |
+
+El navegador manda qué bebida y con qué opciones; el servidor valida ambas
+contra su catálogo. La misma bolsa se ve desde cualquier dispositivo donde se
+entre con la cuenta.
+
 ## Pedidos
 
-El navegador manda únicamente **qué** se pidió (producto, cantidad, opciones).
-El servidor valida cada línea contra su propio catálogo y calcula el total, de
-modo que un precio alterado en la petición se ignora. Los importes se guardan
-en centavos como enteros, y el precio cobrado queda en cada línea para que el
-historial sobreviva a un cambio de precios.
+Al confirmar, el navegador manda **solo los datos de entrega**: las bebidas
+salen de la bolsa que ya tiene el servidor y los precios de su catálogo, así
+que la petición no puede elegir ni qué se pide ni cuánto cuesta. Leer la bolsa
+y vaciarla ocurre dentro de la misma transacción que crea el pedido, de modo
+que un doble envío no puede convertir una bolsa en dos pedidos.
+
+Los importes se guardan en centavos como enteros, y el precio cobrado queda en
+cada línea para que el historial sobreviva a un cambio de precios.
 
 | Ruta | Quién | Qué hace |
 | --- | --- | --- |
-| `POST /api/orders` | sesión | Crea un pedido para la cuenta de la sesión |
+| `POST /api/orders` | sesión | Crea un pedido con la bolsa de la cuenta |
 | `GET /api/orders` | sesión | Sus pedidos; todos si es `admin` |
 | `PATCH /api/orders/:id` | `admin` | Cambia el estado |
 
@@ -97,7 +123,7 @@ demostración: cámbialas antes de usar esto de verdad.**
 | Variable | Para qué |
 | --- | --- |
 | `DATABASE_URL` | Conexión a PostgreSQL. En Railway es `${{Postgres.DATABASE_URL}}`. |
-| `SESSION_SECRET` | Firma la cookie de sesión. En Railway se genera con `${{secret(48)}}`. |
+| `SESSION_SECRET` | Firma las cookies de sesión y de visitante. En Railway se genera con `${{secret(48)}}`. |
 
 Para desarrollo local basta un PostgreSQL cualquiera; la conexión usa TLS
 salvo contra `localhost` o la red interna de Railway, y respeta `sslmode` si
@@ -113,6 +139,7 @@ public/
   products/           # fotografía de producto (3:4) servida por next/image
 app/
   api/auth/           # signup, login, logout, me
+  api/cart/           # leer y modificar la bolsa
   api/orders/         # crear, listar y actualizar pedidos
   layout.tsx          # fuentes (next/font), metadata, StoreProvider
   page.tsx            # composición de la página
@@ -129,6 +156,7 @@ lib/
     db.ts             # pool de PostgreSQL, migraciones y transacciones
     users.ts          # cuentas y cuentas de prueba
     orders.ts         # pedidos, validación y precios del servidor
+    cart.ts           # bolsa por cuenta o por visitante, y su fusión
     session.ts        # usuario de la petición, leído de la cookie
   products.ts         # catálogo
   types.ts            # tipos compartidos

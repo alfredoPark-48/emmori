@@ -130,6 +130,34 @@ const MIGRATIONS: ReadonlyArray<{ id: string; sql: string }> = [
       DELETE FROM orders WHERE recipient = 'Prueba Despliegue';
       DELETE FROM users WHERE email LIKE 'deploy-check-%@test.local';`,
   },
+  {
+    id: "004_carts",
+    sql: `
+      CREATE TABLE IF NOT EXISTS carts (
+        id         TEXT PRIMARY KEY,
+        -- Exactly one owner: a signed-in account, or an anonymous visitor
+        -- identified by a signed cookie. Never both, never neither.
+        user_id    TEXT UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+        visitor_id TEXT UNIQUE,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT carts_one_owner
+          CHECK ((user_id IS NULL) <> (visitor_id IS NULL))
+      );
+
+      CREATE TABLE IF NOT EXISTS cart_items (
+        id         BIGSERIAL PRIMARY KEY,
+        cart_id    TEXT NOT NULL REFERENCES carts(id) ON DELETE CASCADE,
+        product_id TEXT NOT NULL,
+        qty        INTEGER NOT NULL CHECK (qty > 0 AND qty <= 99),
+        milk       TEXT NOT NULL,
+        cold_foam  BOOLEAN NOT NULL,
+        ice        BOOLEAN NOT NULL,
+        -- The same drink with the same options is one line, so adding it
+        -- again is an upsert that bumps the quantity.
+        CONSTRAINT cart_items_one_line_per_drink
+          UNIQUE (cart_id, product_id, milk, cold_foam, ice)
+      );`,
+  },
 ];
 
 /** Any constant; shared by every process migrating this database. */

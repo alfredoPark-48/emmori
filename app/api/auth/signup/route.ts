@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { createSessionToken } from "@/lib/server/auth";
 import { createUser } from "@/lib/server/users";
-import { fail, handleError, readCredentials, setSessionCookie } from "../_shared";
+import { completeSignIn, fail, handleError, readCredentials } from "../_shared";
 
 export async function POST(request: Request) {
   try {
@@ -17,9 +16,9 @@ export async function POST(request: Request) {
     const user = await createUser(email, name, password);
     if (!user) return fail("Ese correo ya está registrado.", 409);
 
-    return setSessionCookie(
+    return completeSignIn(
       NextResponse.json({ user }, { status: 201 }),
-      createSessionToken(user.id),
+      user.id,
     );
   } catch (error) {
     return handleError(error);

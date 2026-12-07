@@ -1,6 +1,7 @@
 import {
   createHmac,
   randomBytes,
+  randomUUID,
   scrypt as scryptCb,
   timingSafeEqual,
 } from "node:crypto";
@@ -48,30 +49,55 @@ const SESSION_DAYS = 7;
 export const SESSION_COOKIE = "emmori_session";
 export const SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
 
-const sign = (payload: string) =>
-  createHmac("sha256", signingKey()).update(payload).digest("base64url");
+const VISITOR_DAYS = 30;
+export const VISITOR_COOKIE = "emmori_visitor";
+export const VISITOR_MAX_AGE = VISITOR_DAYS * 24 * 60 * 60;
 
-export function createSessionToken(userId: string): string {
-  const payload = `${userId}.${Date.now() + SESSION_MAX_AGE * 1000}`;
-  return `${payload}.${sign(payload)}`;
+/**
+ * The purpose is signed along with the id, so a visitor cookie can never be
+ * replayed as a session cookie: the signature simply will not match.
+ */
+type Purpose = "session" | "visitor";
+
+const sign = (purpose: Purpose, payload: string) =>
+  createHmac("sha256", signingKey())
+    .update(`${purpose}|${payload}`)
+    .digest("base64url");
+
+function createToken(purpose: Purpose, id: string, maxAge: number): string {
+  const payload = `${id}.${Date.now() + maxAge * 1000}`;
+  return `${payload}.${sign(purpose, payload)}`;
 }
 
-/** Returns the user id, or null if the token is absent, forged or expired. */
-export function readSessionToken(token: string | undefined): string | null {
+/** Returns the id, or null if the token is absent, forged or expired. */
+function readToken(purpose: Purpose, token: string | undefined): string | null {
   if (!token) return null;
   const cut = token.lastIndexOf(".");
   if (cut < 1) return null;
   const payload = token.slice(0, cut);
   const provided = Buffer.from(token.slice(cut + 1));
-  const expected = Buffer.from(sign(payload));
+  const expected = Buffer.from(sign(purpose, payload));
   if (provided.length !== expected.length) return null;
   if (!timingSafeEqual(provided, expected)) return null;
 
   const dot = payload.lastIndexOf(".");
-  const userId = payload.slice(0, dot);
+  const id = payload.slice(0, dot);
   const expiresAt = Number(payload.slice(dot + 1));
-  if (!userId || !Number.isFinite(expiresAt) || expiresAt < Date.now()) {
-    return null;
-  }
-  return userId;
+  if (!id || !Number.isFinite(expiresAt) || expiresAt < Date.now()) return null;
+  return id;
 }
+
+export const createSessionToken = (userId: string) =>
+  createToken("session", userId, SESSION_MAX_AGE);
+
+export const readSessionToken = (token: string | undefined) =>
+  readToken("session", token);
+
+/** Identifies a cart belonging to someone who has not signed in. */
+export const createVisitorToken = (visitorId: string) =>
+  createToken("visitor", visitorId, VISITOR_MAX_AGE);
+
+export const readVisitorToken = (token: string | undefined) =>
+  readToken("visitor", token);
+
+export const newVisitorId = () => randomUUID();
