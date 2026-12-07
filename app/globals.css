@@ -61,3 +61,14 @@
   .cart-button{width:41px;height:41px;padding:0}
   .bag-icon{width:19px;height:19px}
 }
+
+/* ---- Address suggestions ---------------------------------------------- */
+/* The list overlays the fields below it, so it needs its own stacking
+   context and a solid background; the modal already scrolls, hence the
+   capped height rather than a longer list pushing the form around. */
+.address-combo{position:relative}
+.address-options{position:absolute;z-index:5;top:calc(100% + 2px);left:0;right:0;margin:0;padding:4px;list-style:none;max-height:210px;overflow:auto;background:var(--paper);border:1px solid var(--line);box-shadow:0 10px 22px rgba(37,43,32,.12)}
+.address-options li{padding:9px 10px;cursor:pointer;line-height:1.4}
+.address-options li.is-active{background:var(--cream)}
+.address-options b{display:block;font:400 11px var(--font-sans);color:var(--ink)}
+.address-options small{display:block;font-size:9px;color:var(--muted);margin-top:2px}

@@ -118,11 +118,30 @@ Las contraseñas de prueba se pueden sobrescribir con `SEED_ADMIN_PASSWORD` y
 `SEED_GUEST_PASSWORD` antes del primer arranque. **Son credenciales de
 demostración: cámbialas antes de usar esto de verdad.**
 
+## Dirección con autocompletado
+
+El campo de dirección sugiere direcciones de Google Places mientras se
+escribe. La llave vive solo en el servidor: el navegador consulta
+`GET /api/places`, que es quien habla con Google, así que la llave nunca
+viaja a la página.
+
+Como cada consulta se cobra, la ruta exige sesión iniciada (el checkout ya
+lo requiere), pide al menos 3 caracteres, limita a 40 búsquedas por minuto
+por cuenta y el campo espera 300 ms sin teclear antes de consultar. Las
+pulsaciones de una misma dirección comparten un `sessionToken`, que es como
+Google las cobra como una sola búsqueda.
+
+El campo sigue siendo un input normal: una dirección que Google no conoce se
+escribe a mano y se envía igual, y si no hay llave configurada simplemente no
+hay sugerencias. La lista se maneja con teclado (flechas, Enter, Escape) y se
+anuncia como `combobox`.
+
 ### Variables
 
 | Variable | Para qué |
 | --- | --- |
 | `DATABASE_URL` | Conexión a PostgreSQL. En Railway es `${{Postgres.DATABASE_URL}}`. |
+| `GOOGLE_PLACES_API_KEY` | Sugerencias de dirección. Sin ella el campo funciona sin autocompletar. |
 | `SESSION_SECRET` | Firma las cookies de sesión y de visitante. En Railway se genera con `${{secret(48)}}`. |
 
 Para desarrollo local basta un PostgreSQL cualquiera; la conexión usa TLS
@@ -140,6 +159,7 @@ public/
 app/
   api/auth/           # signup, login, logout, me
   api/cart/           # leer y modificar la bolsa
+  api/places/         # sugerencias de dirección
   api/orders/         # crear, listar y actualizar pedidos
   layout.tsx          # fuentes (next/font), metadata, StoreProvider
   page.tsx            # composición de la página
@@ -157,6 +177,7 @@ lib/
     users.ts          # cuentas y cuentas de prueba
     orders.ts         # pedidos, validación y precios del servidor
     cart.ts           # bolsa por cuenta o por visitante, y su fusión
+    places.ts         # sugerencias de dirección (Google Places)
     session.ts        # usuario de la petición, leído de la cookie
   products.ts         # catálogo
   types.ts            # tipos compartidos

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AddressAutocomplete } from "../AddressAutocomplete";
 import { cartSubtotal } from "@/lib/cart";
 import { money } from "@/lib/format";
 import type { CustomerDetails } from "@/lib/types";
@@ -75,12 +76,7 @@ export function CheckoutModal() {
           </div>
           <div className="field full-field">
             <label htmlFor="co-address">Dirección completa</label>
-            <input
-              id="co-address"
-              name="address"
-              required
-              placeholder="Calle, número, colonia, alcaldía/municipio"
-            />
+            <AddressAutocomplete />
           </div>
           <div className="field">
             <label htmlFor="co-reference">Referencias</label>
