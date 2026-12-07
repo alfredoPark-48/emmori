@@ -158,6 +158,13 @@ const MIGRATIONS: ReadonlyArray<{ id: string; sql: string }> = [
           UNIQUE (cart_id, product_id, milk, cold_foam, ice)
       );`,
   },
+  {
+    // A single order placed while trying out the deployed checkout. Keyed on
+    // the primary key, so it can match nothing else; its items go with it
+    // through ON DELETE CASCADE.
+    id: "005_remove_checkout_trial_order",
+    sql: `DELETE FROM orders WHERE id = 'EM-5498057';`,
+  },
 ];
 
 /** Any constant; shared by every process migrating this database. */
