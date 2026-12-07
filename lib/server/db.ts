@@ -165,6 +165,15 @@ const MIGRATIONS: ReadonlyArray<{ id: string; sql: string }> = [
     id: "005_remove_checkout_trial_order",
     sql: `DELETE FROM orders WHERE id = 'EM-5498057';`,
   },
+  {
+    // Four orders placed while testing the deployed checkout: three of the
+    // WhatsApp hand-off, one of the address autocomplete. Listed by primary
+    // key so a genuine order placed meanwhile is not caught, and their items
+    // go with them through ON DELETE CASCADE.
+    id: "006_remove_checkout_test_orders",
+    sql: `DELETE FROM orders
+            WHERE id IN ('EM-3262422', 'EM-5978383', 'EM-5994827', 'EM-5909681');`,
+  },
 ];
 
 /** Any constant; shared by every process migrating this database. */

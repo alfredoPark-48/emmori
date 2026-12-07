@@ -182,63 +182,33 @@ lib/
   products.ts         # catálogo
   types.ts            # tipos compartidos
   options.ts          # leches, cold foam, hielo y sus recargos
-  storage.ts          # acceso a localStorage
-  cart.ts, format.ts, whatsapp.ts
+  cart.ts, format.ts
 store/
-  useStore.ts         # store Zustand (persist) + migración de claves antiguas
-  StoreHydration.tsx  # rehidrata el store tras el montaje
+  useStore.ts         # store Zustand: estado de pantalla, nada persistido
+  StoreHydration.tsx  # pide sesión, bolsa y pedidos al montar
 ```
-
-## Configurar WhatsApp
-
-El número del negocio se define por variable de entorno, no en el código:
-
-```bash
-cp .env.example .env.local
-```
-
-Edita `.env.local` y coloca el número con código de país, solo dígitos
-(formato para México: `5215512345678`):
-
-```
-NEXT_PUBLIC_WHATSAPP_PHONE=5215512345678
-```
-
-Si queda vacío, el botón "Enviar pedido por WhatsApp" muestra un aviso en lugar
-de abrir el enlace. No uses un número de ejemplo en producción.
-
-> Las variables `NEXT_PUBLIC_*` quedan expuestas en el navegador. Es correcto
-> para un número comercial público; nunca coloques credenciales ahí.
 
 ## Importante: límites de demostración
 
-Esta versión usa `localStorage` del navegador. No es una base de datos
-compartida ni un sistema seguro para producción:
+Las cuentas, la bolsa y los pedidos viven en PostgreSQL: las contraseñas se
+guardan como hash scrypt, la sesión va en una cookie firmada y el panel de
+administración exige rol `admin`, comprobado en el servidor y no solo en
+pantalla. Lo que todavía falta para una tienda de verdad:
 
-- Las cuentas y pedidos existen solo en el navegador/dispositivo donde se crean.
-- El carrito, la sesión y los pedidos se guardan juntos en `emmori_store`
-  (middleware `persist` de Zustand). Los datos creados por la versión anterior
-  se migran automáticamente desde `emmori_cart`, `emmori_user` y
-  `emmori_orders` la primera vez que se abre la aplicación.
-- Las contraseñas se guardan sin cifrar. No almacenes contraseñas reales ni
-  datos bancarios.
-- El pago en línea está representado como flujo de demostración; no procesa
-  cargos.
-- El panel de administración no tiene control de acceso: cualquier visitante
-  puede abrirlo desde el pie de página.
+- El pago en línea es un flujo de demostración; no cobra nada.
+- Nadie avisa al negocio cuando entra un pedido: hay que mirar el panel.
+- No queda registro de quién cambió el estado de cada pedido.
+- Las cuentas de prueba (`admin@emmori.test`, `guest@emmori.test`) se crean
+  solas al arrancar. Cámbialas o quítalas antes de abrir al público.
 
 ## Antes de publicar como tienda real
 
-1. Contratar/seleccionar hosting y dominio (Vercel es el despliegue natural
-   para Next.js).
-2. Conectar backend y base de datos (por ejemplo, Supabase), moviendo catálogo
-   y pedidos a Route Handlers o Server Actions.
-3. Implementar autenticación segura con contraseñas cifradas gestionadas por el
-   proveedor.
-4. Crear inventario y pedidos en servidor.
-5. Integrar una pasarela de pago disponible en México (por ejemplo, Mercado Pago
-   o Stripe), con credenciales de prueba y luego producción.
-6. Validar pagos mediante notificaciones/webhooks en servidor.
-7. Configurar WhatsApp Business y políticas de entrega, privacidad, cambios y
-   cancelaciones.
-8. Proteger el panel administrativo con roles y permisos.
+1. Avisar al negocio en cuanto entra un pedido, desde el servidor, para que no
+   dependa de que el cliente haga nada.
+2. Integrar una pasarela de pago disponible en México (por ejemplo, Mercado
+   Pago o Stripe), con credenciales de prueba y luego producción.
+3. Validar pagos mediante notificaciones/webhooks en servidor.
+4. Llevar inventario y avisar cuando algo se agota.
+5. Registrar quién cambia el estado de cada pedido.
+6. Redactar políticas de entrega, privacidad, cambios y cancelaciones.
+7. Un dominio propio y cuentas de prueba retiradas.

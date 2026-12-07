@@ -109,7 +109,12 @@ export function AddressAutocomplete() {
       // still be submitted from this field the rest of the time.
       event.preventDefault();
       choose(suggestions[active]);
-    } else if (event.key === "Escape") {
+    } else if (event.key === "Escape" && open) {
+      // Only when the list is showing, and the event stops here: the modal
+      // closes itself on Escape from a window listener, so letting this
+      // through would discard the whole half-filled form. With the list
+      // closed, Escape passes through and closes the modal as before.
+      event.stopPropagation();
       setOpen(false);
       setActive(-1);
     }
