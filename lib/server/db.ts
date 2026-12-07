@@ -120,6 +120,16 @@ const MIGRATIONS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE INDEX IF NOT EXISTS order_items_order_idx
         ON order_items (order_id);`,
   },
+  {
+    // Data left behind by the checks run against production when accounts and
+    // orders were first deployed. Both predicates are deliberately narrow: a
+    // recipient no real customer would type, and an address pattern reserved
+    // for testing. order_items go with the order through ON DELETE CASCADE.
+    id: "003_remove_deploy_check_data",
+    sql: `
+      DELETE FROM orders WHERE recipient = 'Prueba Despliegue';
+      DELETE FROM users WHERE email LIKE 'deploy-check-%@test.local';`,
+  },
 ];
 
 /** Any constant; shared by every process migrating this database. */
