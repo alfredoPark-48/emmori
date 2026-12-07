@@ -15,7 +15,6 @@ The following values are placeholders and must be updated before going live.
 | Field | Current value | What to set |
 | --- | --- | --- |
 | `mode` | `payment` | `"payment"` for one-time charges, `"subscription"` for recurring billing. Drinks are one-time, so `payment` is almost certainly right. |
-| `return_url` | `${DOMAIN}/return?session_id={CHECKOUT_SESSION_ID}` | The real page people land on after paying. Keep the `{CHECKOUT_SESSION_ID}` template. **`/return` does not exist in this app yet** — either build it or point this at a page that does. |
 
 ## Configured parameters
 
@@ -90,6 +89,7 @@ line item, or as `shipping_options`, whenever it becomes a real number.
 ```
 app/api/checkout/route.ts   POST — creates the Checkout Session, returns its client secret
 app/pago/page.tsx           The page that mounts the embedded payment form
+app/return/page.tsx         Where Stripe sends people back to afterwards
 ```
 
 Nothing else was changed. The existing checkout modal, orders and cart are
@@ -118,6 +118,34 @@ The API version is pinned to `2026-11-18.endive` in the route. That is what
 embedded form requires. It is pinned so upgrading the package cannot move
 the API version without someone deciding to.
 
+## The return page
+
+`return_url` points at `/return`, which reads the outcome from Stripe with
+the secret key rather than believing the query string. A `session_id` in a
+URL is only what the browser was pointed at, so trusting it would let
+anyone show themselves a receipt by typing a different address.
+
+It treats a session as paid only when `status` is `complete` **and**
+`payment_status` is `paid`. Stripe can finish a session without the money
+having moved, and that must not read as a receipt.
+
+| Session | What the page says |
+| --- | --- |
+| `complete` + `paid` | Payment received, with the amount, the receipt email and the session reference |
+| `complete`, not `paid` | Not completed, with a way back to pay |
+| `open` | Not completed, with a way back to pay |
+| `expired` | Session expired, start again |
+| missing or unknown id | Could not confirm, with advice to ask before paying twice |
+
+`await connection()` runs before the Stripe call. The SDK reads the clock
+while it works, and `cacheComponents` rejects a clock read in a prerender,
+so without it the page renders its loading state and then hangs. Keep it.
+
+**The page reports a payment; it does not record one.** No order is written
+when someone pays, which is what the fulfilment note below is about. For
+now the session reference shown on the page is the only thread back to the
+money, which is why the page tells people to keep it.
+
 ## Testing
 
 Use test keys (`sk_test_` / `pk_test_`) and these cards, with any future
@@ -136,16 +164,19 @@ More at <https://docs.stripe.com/testing>.
 ## Next steps
 
 1. Replace the placeholders in the table at the top.
-2. Build the return page, or point `return_url` at a real one.
-3. Link to `/pago` from the checkout flow. Nothing navigates there yet.
-4. **Fulfilment.** Nothing currently marks an order paid. A Stripe webhook on
+2. Link to `/pago` from the checkout flow. Nothing navigates there yet, and
+   there is a decision in the way: placing an order empties the cart, and
+   `/api/checkout` prices the cart, so paying has to happen **before** the
+   order is placed or there is nothing left to charge. Either move payment
+   ahead of the order, or give the session an order to read from.
+3. **Fulfilment.** Nothing currently marks an order paid. A Stripe webhook on
    `checkout.session.completed` is the reliable signal; the return page is
    not, because someone can close the tab before reaching it. This app
    already records orders in Postgres with a status, so a webhook would set
    that status. The session carries no reference to a cart or an order yet;
    `metadata` or `client_reference_id` is where that link belongs, and the
    webhook will need it to know what it is confirming.
-5. Reconcile with the existing "Pago en línea (demostración)" option in the
+4. Reconcile with the existing "Pago en línea (demostración)" option in the
    checkout modal, which does not charge anything.
 
 ## Resources
