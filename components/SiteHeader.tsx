@@ -13,6 +13,26 @@ const LINKS = [
   { href: "#logistica", label: "Cómo funciona" },
 ];
 
+/** Outline tote, to sit with the outline social icons already in the header. */
+function BagIcon() {
+  return (
+    <svg className="bag-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5.9 8.4h12.2l-1.05 10.9a1 1 0 0 1-1 .9H7.95a1 1 0 0 1-1-.9L5.9 8.4Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.2 8.4V6.9a2.8 2.8 0 0 1 5.6 0v1.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function SiteHeader() {
   const cart = useStore((s) => s.cart);
   const user = useStore((s) => s.user);
@@ -51,9 +71,22 @@ export function SiteHeader() {
         <button
           className="cart-button"
           onClick={openCart}
-          aria-label="Abrir carrito"
+          /* The label is hidden on small screens, so the count has to live in
+             the accessible name or it would be announced as just "bolsa". */
+          aria-label={
+            count === 0
+              ? "Abrir bolsa, vacía"
+              : `Abrir bolsa, ${count} ${count === 1 ? "artículo" : "artículos"}`
+          }
         >
-          Bolsa <span>{count}</span>
+          <BagIcon />
+          <span className="cart-label">Bolsa</span>
+          {/* A zero badge is noise next to an unlabelled icon. */}
+          {count > 0 && (
+            <span className="cart-count" aria-hidden="true">
+              {count}
+            </span>
+          )}
         </button>
         <button
           className="menu-toggle"

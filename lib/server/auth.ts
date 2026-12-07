@@ -39,10 +39,14 @@ export async function verifyPassword(
  */
 function signingKey(): string {
   const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.includes("${{")) {
-    throw new Error("SESSION_SECRET is missing or unresolved");
+  if (secret && !secret.includes("${{")) return secret;
+
+  // Outside production a fixed key keeps local development working with no
+  // setup. It is not a secret and never reaches a deployed environment.
+  if (process.env.NODE_ENV !== "production") {
+    return "emmori-development-only-signing-key";
   }
-  return secret;
+  throw new Error("SESSION_SECRET is missing or unresolved");
 }
 
 const SESSION_DAYS = 7;
@@ -76,7 +80,15 @@ function readToken(purpose: Purpose, token: string | undefined): string | null {
   if (cut < 1) return null;
   const payload = token.slice(0, cut);
   const provided = Buffer.from(token.slice(cut + 1));
-  const expected = Buffer.from(sign(purpose, payload));
+
+  let expected: Buffer;
+  try {
+    expected = Buffer.from(sign(purpose, payload));
+  } catch {
+    // With no key nothing can be verified, so the caller is simply not signed
+    // in. Reading a cookie must never fail a request; only issuing one does.
+    return null;
+  }
   if (provided.length !== expected.length) return null;
   if (!timingSafeEqual(provided, expected)) return null;
 
