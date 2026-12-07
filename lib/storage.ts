@@ -6,8 +6,6 @@
 export const STORAGE_KEYS = {
   /** Zustand persist bundle: cart + session + orders. */
   store: "emmori_store",
-  /** Credential lookup. Not reactive, so it stays outside the store. */
-  users: "emmori_users",
   /** Legacy single-purpose keys, read once by migrateLegacyStorage(). */
   legacyCart: "emmori_cart",
   legacyUser: "emmori_user",

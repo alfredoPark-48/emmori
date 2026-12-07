@@ -21,16 +21,17 @@ export interface CartLine {
   options: DrinkOptions;
 }
 
+/** guest is an ordinary customer; admin may also open the admin panel. */
+export type Role = "guest" | "admin";
+
 export interface User {
+  id: string;
   email: string;
   name: string;
+  role: Role;
 }
 
 /** Stored credential record. Demo only — plaintext, browser-local. */
-export interface StoredUser {
-  name: string;
-  password: string;
-}
 
 export const ORDER_STATUSES = [
   "Pedido recibido",

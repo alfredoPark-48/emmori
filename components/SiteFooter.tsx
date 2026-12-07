@@ -29,15 +29,17 @@ export function SiteFooter() {
           >
             Mis pedidos
           </a>
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              openModal({ kind: "admin" });
-            }}
-          >
-            Administración
-          </a>
+          {user?.role === "admin" && (
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                openModal({ kind: "admin" });
+              }}
+            >
+              Administración
+            </a>
+          )}
         </div>
       </div>
       <SocialLinks />

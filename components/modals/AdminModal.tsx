@@ -7,16 +7,32 @@ import { useStore } from "@/store/useStore";
 
 export function AdminModal() {
   const orders = useStore((s) => s.orders);
+  const user = useStore((s) => s.user);
   const updateOrderStatus = useStore((s) => s.updateOrderStatus);
   const total = orders.reduce((sum, order) => sum + order.subtotal, 0);
+
+  // The footer only offers this to an admin, but the modal can be opened by
+  // other means, so it checks the role it was given rather than assuming.
+  if (user?.role !== "admin") {
+    return (
+      <>
+        <p className="eyebrow">STORE MANAGEMENT</p>
+        <h2>Acceso restringido.</h2>
+        <p>
+          Esta sección es solo para cuentas de administración. Inicia sesión con
+          una cuenta autorizada para continuar.
+        </p>
+      </>
+    );
+  }
 
   return (
     <>
       <p className="eyebrow">STORE MANAGEMENT</p>
       <h2>Panel de administración.</h2>
       <p>
-        Vista académica de operación e inventario. En producción debe protegerse
-        con autenticación y permisos de administrador.
+        Pedidos y ventas de la tienda. Visible solo para cuentas con rol de
+        administración.
       </p>
       <div className="admin-grid">
         <div className="admin-stat">

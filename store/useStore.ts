@@ -10,7 +10,6 @@ import type {
   CustomerDetails,
   Order,
   OrderStatus,
-  StoredUser,
   User,
 } from "@/lib/types";
 
@@ -45,11 +44,45 @@ interface StoreState {
   closeLayers: () => void;
   openModal: (view: ModalView) => void;
   showToast: (message: string) => void;
-  signup: (email: string, name: string, password: string) => boolean;
-  login: (email: string, password: string) => boolean;
-  logout: () => void;
+  signup: (email: string, name: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<boolean>;
+  logout: () => Promise<void>;
+  /** Restores the signed-in user, and their role, from the session cookie. */
+  refreshUser: () => Promise<void>;
   placeOrder: (details: CustomerDetails) => Order | null;
   updateOrderStatus: (orderId: string, status: OrderStatus) => void;
+}
+
+type Setter = (partial: Partial<StoreState>) => void;
+type Getter = () => StoreState;
+
+/** Posts credentials, stores the returned user, and reports success. */
+async function authenticate(
+  set: Setter,
+  get: Getter,
+  url: string,
+  payload: Record<string, string>,
+): Promise<boolean> {
+  let body: { user?: User; error?: string } = {};
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    body = (await response.json()) as typeof body;
+    if (!response.ok || !body.user) {
+      get().showToast(body.error ?? "No pudimos completar la operación.");
+      return false;
+    }
+  } catch {
+    get().showToast("Sin conexión. Inténtalo de nuevo.");
+    return false;
+  }
+  set({ user: body.user });
+  get().closeLayers();
+  get().showToast("¡Bienvenida/o a Emmori!");
+  return true;
 }
 
 /** Toast dismissal timer. Module-level so it survives re-renders. */
@@ -107,41 +140,33 @@ export const useStore = create<StoreState>()(
             .filter((line) => line.qty > 0),
         }),
 
-      signup: (email, name, password) => {
-        const key = email.trim().toLowerCase();
-        const users = read<Record<string, StoredUser>>(STORAGE_KEYS.users, {});
-        if (users[key]) {
-          get().showToast("Ese correo ya está registrado.");
-          return false;
-        }
-        users[key] = { name, password };
-        write(STORAGE_KEYS.users, users);
-        set({ user: { email: key, name } });
-        get().closeLayers();
-        get().showToast("¡Bienvenida/o a Emmori!");
-        return true;
-      },
+      signup: (email, name, password) =>
+        authenticate(set, get, "/api/auth/signup", { email, name, password }),
 
-      login: (email, password) => {
-        const key = email.trim().toLowerCase();
-        const users = read<Record<string, StoredUser>>(STORAGE_KEYS.users, {});
-        const record = users[key];
-        if (!record || record.password !== password) {
-          get().showToast("Correo o contraseña incorrectos.");
-          return false;
-        }
-        set({ user: { email: key, name: record.name } });
-        get().closeLayers();
-        get().showToast("¡Bienvenida/o a Emmori!");
-        return true;
-      },
+      login: (email, password) =>
+        authenticate(set, get, "/api/auth/login", { email, password }),
 
-      logout: () => {
+      logout: async () => {
+        try {
+          await fetch("/api/auth/logout", { method: "POST" });
+        } catch {
+          // the cookie may outlive a failed request, but the UI signs out
+        }
         set({ user: null });
         get().closeLayers();
         get().showToast("Sesión cerrada.");
       },
 
+      refreshUser: async () => {
+        try {
+          const response = await fetch("/api/auth/me");
+          if (!response.ok) return;
+          const body = (await response.json()) as { user: User | null };
+          set({ user: body.user });
+        } catch {
+          // offline, or the accounts service is down; stay signed out
+        }
+      },
       placeOrder: (details) => {
         const { user, cart, orders } = get();
         if (!user || cart.length === 0) return null;
@@ -201,10 +226,11 @@ export const useStore = create<StoreState>()(
           })),
         };
       },
-      // Only the data slice is persisted; UI state is per-visit.
+      // Only the data slice is persisted; UI state is per-visit. The user is
+      // deliberately not persisted: identity and role come from the signed
+      // session cookie, so an edited browser store cannot grant a role.
       partialize: (state) => ({
         cart: state.cart,
-        user: state.user,
         orders: state.orders,
       }),
       // The server renders with defaults, so hydrating during module init
@@ -225,6 +251,13 @@ export const useStore = create<StoreState>()(
  */
 export function migrateLegacyStorage(): void {
   if (typeof window === "undefined") return;
+
+  // Accounts used to live in the browser with the password in clear text.
+  // They are in PostgreSQL now, so remove the old copy wherever it lingers.
+  // Deliberately before the early return: every visitor should lose it, not
+  // only those who never had the bundled store.
+  window.localStorage.removeItem("emmori_users");
+
   if (window.localStorage.getItem(STORAGE_KEYS.store) !== null) return;
 
   const cart = read<CartLine[] | null>(STORAGE_KEYS.legacyCart, null);
@@ -233,7 +266,8 @@ export function migrateLegacyStorage(): void {
   if (cart === null && user === null && orders === null) return;
 
   write(STORAGE_KEYS.store, {
-    state: { cart: cart ?? [], user: user ?? null, orders: orders ?? [] },
+    // No user: identity now comes from the session cookie, not the browser.
+    state: { cart: cart ?? [], orders: orders ?? [] },
     version: 1,
   });
   remove(STORAGE_KEYS.legacyCart);

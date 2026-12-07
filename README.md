@@ -29,7 +29,8 @@ npx tsc --noEmit  # verificación de tipos
 - Catálogo con filtros por categoría y precios definidos en `lib/products.ts`.
 - Personalización por bebida: tipo de leche, cold foam y hielo.
 - Carrito con cantidades y subtotal, con líneas separadas por personalización.
-- Registro e inicio de sesión de demostración.
+- Registro e inicio de sesión contra PostgreSQL, con contraseñas cifradas.
+- Roles de cuenta: `guest` (cliente) y `admin` (acceso al panel).
 - Checkout con datos de entrega a domicilio.
 - Registro local de pedidos e historial del cliente.
 - Panel de administración de demostración para cambiar estados.
@@ -53,6 +54,33 @@ personalización ocupa una línea separada en la bolsa; con la misma
 personalización se agrupa y suma cantidad. Las reglas viven en
 `lib/options.ts`.
 
+## Cuentas y roles
+
+Las cuentas viven en PostgreSQL (servicio `Postgres` en Railway). El esquema
+y las cuentas de prueba se crean solos la primera vez que la app consulta la
+base, así que no hay migración manual que correr.
+
+| Rol | Puede | Cuenta de prueba | Contraseña |
+| --- | --- | --- | --- |
+| `guest` | Comprar y ver sus pedidos | `guest@emmori.test` | `guest1234` |
+| `admin` | Lo anterior y el panel de administración | `admin@emmori.test` | `admin1234` |
+
+Quien se registra desde la web siempre queda como `guest`: el rol nunca se
+lee de la petición. Para dar `admin` a alguien, cambia su fila en la base.
+
+Las contraseñas de prueba se pueden sobrescribir con `SEED_ADMIN_PASSWORD` y
+`SEED_GUEST_PASSWORD` antes del primer arranque. **Son credenciales de
+demostración: cámbialas antes de usar esto de verdad.**
+
+### Variables
+
+| Variable | Para qué |
+| --- | --- |
+| `DATABASE_URL` | Conexión a PostgreSQL. En Railway es `${{Postgres.DATABASE_URL}}`. |
+| `SESSION_SECRET` | Firma la cookie de sesión. En Railway se genera con `${{secret(48)}}`. |
+
+Sin `DATABASE_URL` la web funciona, pero las rutas de cuenta responden 503.
+
 ## Estructura
 
 ```
@@ -60,6 +88,7 @@ public/
   hero-cup.png        # recorte sin fondo del latte clásico, para el hero
   products/           # fotografía de producto (3:4) servida por next/image
 app/
+  api/auth/           # signup, login, logout, me
   layout.tsx          # fuentes (next/font), metadata, StoreProvider
   page.tsx            # composición de la página
   globals.css         # identidad visual completa
@@ -70,6 +99,9 @@ components/
   CartDrawer, Overlay, Toast, Modal, ModalHost    # capas de interfaz
   modals/             # Auth, Account, Customize, Checkout, Confirmation, Orders, Admin
 lib/
+  server/
+    auth.ts           # hash scrypt de contraseñas y firma de la sesión
+    db.ts             # pool de PostgreSQL, esquema y cuentas de prueba
   products.ts         # catálogo
   types.ts            # tipos compartidos
   options.ts          # leches, cold foam, hielo y sus recargos

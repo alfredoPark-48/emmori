@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useStore } from "@/store/useStore";
 
 export function AuthModal({ mode }: { mode: "login" | "signup" }) {
@@ -8,13 +9,20 @@ export function AuthModal({ mode }: { mode: "login" | "signup" }) {
   const openModal = useStore((s) => s.openModal);
   const isSignup = mode === "signup";
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const email = String(data.get("email") ?? "");
     const password = String(data.get("password") ?? "");
-    if (isSignup) signup(email, String(data.get("name") ?? ""), password);
-    else login(email, password);
+    setBusy(true);
+    try {
+      if (isSignup) await signup(email, String(data.get("name") ?? ""), password);
+      else await login(email, password);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -56,19 +64,19 @@ export function AuthModal({ mode }: { mode: "login" | "signup" }) {
             id="auth-password"
             name="password"
             type="password"
-            minLength={6}
+            minLength={8}
             required
-            placeholder="Mínimo 6 caracteres"
+            placeholder="Mínimo 8 caracteres"
             autoComplete={isSignup ? "new-password" : "current-password"}
           />
         </div>
-        <button className="button dark full" type="submit">
-          {isSignup ? "Crear cuenta" : "Iniciar sesión"}
+        <button className="button dark full" type="submit" disabled={busy}>
+          {busy ? "Un momento…" : isSignup ? "Crear cuenta" : "Iniciar sesión"}
         </button>
       </form>
       <p className="form-note">
-        Versión de demostración académica: las cuentas se guardan únicamente en
-        este navegador. No uses una contraseña personal.
+        Versión de demostración académica. Tu contraseña se guarda cifrada,
+        pero aun así no uses una contraseña personal.
       </p>
       <p className="switch-auth">
         {isSignup ? "¿Ya tienes cuenta?" : "¿Aún no tienes cuenta?"}{" "}

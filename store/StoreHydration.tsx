@@ -13,6 +13,8 @@ export function StoreHydration() {
   useEffect(() => {
     migrateLegacyStorage();
     void useStore.persist.rehydrate();
+    // Identity is not persisted; it comes back from the session cookie.
+    void useStore.getState().refreshUser();
   }, []);
 
   return null;
