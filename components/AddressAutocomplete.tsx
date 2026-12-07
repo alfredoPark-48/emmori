@@ -36,6 +36,11 @@ export function AddressAutocomplete() {
   // typing and search again, reopening the list over a settled address.
   const justChose = useRef(false);
 
+  // Groups the requests for one address. Google only bills a session as a
+  // single search when it ends in a Place Details call, which this field has
+  // no reason to make: it uses the suggestion text and nothing else. So the
+  // token does not lower the bill today; it is here for the day coordinates
+  // or a broken-out address are needed.
   function sessionToken() {
     if (!session.current) session.current = crypto.randomUUID();
     return session.current;
@@ -88,7 +93,7 @@ export function AddressAutocomplete() {
     setValue(suggestion.text);
     setOpen(false);
     setActive(-1);
-    // That address is settled, so the next one starts a new billing session.
+    // That address is settled, so the next one starts its own session.
     session.current = "";
   }
 

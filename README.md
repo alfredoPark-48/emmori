@@ -125,11 +125,21 @@ escribe. La llave vive solo en el servidor: el navegador consulta
 `GET /api/places`, que es quien habla con Google, así que la llave nunca
 viaja a la página.
 
-Como cada consulta se cobra, la ruta exige sesión iniciada (el checkout ya
-lo requiere), pide al menos 3 caracteres, limita a 40 búsquedas por minuto
-por cuenta y el campo espera 300 ms sin teclear antes de consultar. Las
-pulsaciones de una misma dirección comparten un `sessionToken`, que es como
-Google las cobra como una sola búsqueda.
+Google cobra por petición, no por sesión ni por tecla: 10 000 gratis al mes
+y después unos 2.83 USD por cada 1 000. Lo que de verdad baja la cuenta es
+que el campo espera 300 ms sin teclear antes de consultar, así que una
+dirección completa son dos o tres peticiones y no una por letra. Además la
+ruta exige sesión iniciada (el checkout ya la pide), no busca con menos de 3
+caracteres y corta a las 40 búsquedas por minuto por cuenta.
+
+Las peticiones de una misma dirección comparten un `sessionToken`, pero hoy
+eso no cambia el cobro: una sesión se cobra como una sola búsqueda únicamente
+si termina en una llamada a Place Details, y aquí no hace falta porque solo
+se usa el texto de la sugerencia. Sin esa llamada Google cobra «como si no
+hubiera token». Añadirla saldría más caro —Place Details se cobra aparte y
+las sesiones solo convienen pasadas 12 peticiones, que con el retardo nunca
+se alcanzan—, así que el token se queda por si algún día se necesitan las
+coordenadas o la dirección desglosada.
 
 El campo sigue siendo un input normal: una dirección que Google no conoce se
 escribe a mano y se envía igual, y si no hay llave configurada simplemente no
