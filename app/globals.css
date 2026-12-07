@@ -75,4 +75,45 @@
 .form-error{background:#fbeceb;color:#8a2f28;border-left:3px solid #c0504a;padding:11px 12px;font-size:10px;line-height:1.6;margin:4px 0 14px}
 .account-action{margin-top:8px;background:#eeeee5}
 .button:disabled{opacity:.5;cursor:not-allowed;transform:none}
-.text-link{color:var(--green);text-decoration:underline}
+
+/* 404 page. Written mobile first: these base rules are the phone layout and
+   the min-width queries add to it. That is the opposite way round from the
+   rest of this sheet, which starts wide and takes things away, but a page
+   people land on by accident is mostly met on a phone, so the small screen
+   is the one that should not be an afterthought. */
+.notfound{min-height:100dvh;display:grid;align-content:center;justify-items:center;padding:56px 7%;text-align:center}
+.notfound-inner{display:flex;flex-direction:column;align-items:center;max-width:560px}
+.notfound-art{position:relative;display:grid;place-items:center;width:min(186px,54vw);aspect-ratio:1;margin-bottom:38px;flex:none}
+.notfound-art:before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 36%,#f2f4e8 0%,#e6ebd2 56%,#d8e0bd 100%)}
+.notfound-art:after{content:"";position:absolute;inset:-16px;border:1px solid #d9ddc8;border-radius:50%}
+.notfound-code{position:relative;font-family:var(--font-serif);font-size:clamp(50px,15vw,66px);line-height:1;letter-spacing:-2px;color:var(--deep)}
+.notfound h1{font-family:var(--font-serif);font-weight:500;font-size:clamp(33px,8.5vw,44px);line-height:1.06;letter-spacing:-1.4px;margin:0 0 16px}
+.notfound h1 em{color:var(--green);font-weight:500}
+.notfound-text{font-size:13px;line-height:1.9;color:#686d60;margin:0 auto 30px;max-width:40ch}
+.notfound-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+/* 50px so the tap target clears the 44px floor with room to spare. */
+.notfound .button{min-height:50px}
+.notfound-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-size:12px;color:var(--green);text-decoration:underline;text-underline-offset:4px}
+.notfound-secondary:hover{color:var(--deep)}
+/* The sheet has no focus styles anywhere, and a page whose whole purpose is
+   to send you somewhere else is a poor place to leave a keyboard stranded. */
+.notfound a:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:3px}
+
+/* Roomier, but the actions stay stacked on one vertical axis: a centred
+   column with a button and a link side by side reads off-balance, because
+   the pair centres as a group and neither one lines up with the text. */
+@media(min-width:620px){
+  .notfound-art{width:208px;margin-bottom:42px}
+  .notfound-actions{align-items:center;gap:10px}
+  .notfound-actions .button{min-width:244px}
+}
+
+@media(min-width:980px){
+  .notfound{justify-items:stretch;text-align:left;padding:56px 10%}
+  .notfound-inner{flex-direction:row;align-items:center;gap:72px;max-width:920px;margin:0 auto}
+  .notfound-art{width:248px;margin-bottom:0}
+  .notfound-text{margin-left:0}
+  /* Left-aligned now, so side by side finally has an edge to line up on. */
+  .notfound-actions{flex-direction:row;align-items:center;justify-content:flex-start;gap:26px}
+  .notfound-actions .button{min-width:208px}
+}
