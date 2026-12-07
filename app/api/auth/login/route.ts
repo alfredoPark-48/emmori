@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSessionToken, hashPassword, verifyPassword } from "@/lib/server/auth";
-import { findUserForLogin } from "@/lib/server/db";
+import { findUserForLogin } from "@/lib/server/users";
 import { fail, handleError, readCredentials, setSessionCookie } from "../_shared";
 
 /** Hashed once per process, purely to give unknown addresses equal cost. */

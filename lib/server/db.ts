@@ -1,8 +1,6 @@
-import { Pool } from "pg";
-import { hashPassword } from "./auth";
-import type { Role, User } from "@/lib/types";
+import { Pool, type PoolClient } from "pg";
 
-/** Thrown when the app runs without a database, e.g. local dev. */
+/** Thrown when the app runs without a database, e.g. local development. */
 export class DatabaseUnavailable extends Error {
   constructor() {
     super("DATABASE_URL is not set");
@@ -10,93 +8,189 @@ export class DatabaseUnavailable extends Error {
   }
 }
 
-let pool: Pool | null = null;
-
-function getPool(): Pool {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new DatabaseUnavailable();
-  if (!pool) {
-    // Railway's internal network is already private, and its certificate is
-    // not one the public roots vouch for; over the public proxy we still want
-    // the transport encrypted.
-    const internal = connectionString.includes(".railway.internal");
-    pool = new Pool({
-      connectionString,
-      max: 5,
-      ssl: internal ? undefined : { rejectUnauthorized: false },
-    });
-  }
-  return pool;
-}
+// Next's dev server re-evaluates modules on edit. Without this the old pool
+// leaks its connections every time a server file is touched.
+const globalForDb = globalThis as typeof globalThis & { emmoriPool?: Pool };
 
 /**
- * Demo accounts. Passwords come from the environment where set, so a real
- * deployment can seed its own without the values living in the repository.
+ * TLS is wanted across the public internet and pointless or impossible on a
+ * private network. An explicit sslmode in the URL always wins; otherwise a
+ * local or Railway-internal host connects in the clear and anything else is
+ * encrypted. Railway's certificate is not signed by a public root, hence
+ * rejectUnauthorized: false — it encrypts without authenticating the server.
  */
-const SEED_USERS: ReadonlyArray<{
-  email: string;
-  name: string;
-  role: Role;
-  password: string;
-}> = [
+function sslFor(connectionString: string) {
+  let url: URL;
+  try {
+    url = new URL(connectionString);
+  } catch {
+    return undefined;
+  }
+
+  const mode = url.searchParams.get("sslmode");
+  if (mode === "disable") return undefined;
+  if (mode) return { rejectUnauthorized: mode.startsWith("verify") };
+
+  const host = url.hostname;
+  const isPrivate =
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host.endsWith(".railway.internal");
+
+  return isPrivate ? undefined : { rejectUnauthorized: false };
+}
+
+export function getPool(): Pool {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new DatabaseUnavailable();
+
+  if (!globalForDb.emmoriPool) {
+    const pool = new Pool({
+      connectionString,
+      max: 5,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+      ssl: sslFor(connectionString),
+    });
+    // An idle client that errors emits on the pool, and an unhandled 'error'
+    // event would take the whole process down. pg replaces the client itself;
+    // this only has to stop the crash.
+    pool.on("error", (error) => console.error("[db] idle client error", error));
+    globalForDb.emmoriPool = pool;
+  }
+  return globalForDb.emmoriPool;
+}
+
+/* ------------------------------------------------------------------ */
+/* Migrations                                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Applied in order, once each, recorded in schema_migrations. Never edit a
+ * statement that has shipped: add another entry instead.
+ */
+const MIGRATIONS: ReadonlyArray<{ id: string; sql: string }> = [
   {
-    email: "admin@emmori.test",
-    name: "Admin Emmori",
-    role: "admin",
-    password: process.env.SEED_ADMIN_PASSWORD ?? "admin1234",
+    id: "001_users",
+    sql: `
+      CREATE TABLE IF NOT EXISTS users (
+        id         TEXT PRIMARY KEY,
+        email      TEXT NOT NULL UNIQUE,
+        name       TEXT NOT NULL,
+        password   TEXT NOT NULL,
+        role       TEXT NOT NULL DEFAULT 'guest'
+                   CHECK (role IN ('guest', 'admin')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
   },
   {
-    email: "guest@emmori.test",
-    name: "Cliente Invitado",
-    role: "guest",
-    password: process.env.SEED_GUEST_PASSWORD ?? "guest1234",
+    id: "002_orders",
+    sql: `
+      CREATE TABLE IF NOT EXISTS orders (
+        id         TEXT PRIMARY KEY,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        -- Mirrors ORDER_STATUSES in lib/types.ts; keep the two in step.
+        status     TEXT NOT NULL DEFAULT 'Pedido recibido'
+                   CHECK (status IN ('Pedido recibido','Pago confirmado','En preparación','En camino','Entregado','Cancelado')),
+        -- Money is stored in cents so arithmetic is exact.
+        subtotal   INTEGER NOT NULL CHECK (subtotal >= 0),
+        payment    TEXT NOT NULL,
+        recipient  TEXT NOT NULL,
+        phone      TEXT NOT NULL,
+        address    TEXT NOT NULL,
+        reference  TEXT NOT NULL DEFAULT '',
+        notes      TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS orders_user_created_idx
+        ON orders (user_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS order_items (
+        id         BIGSERIAL PRIMARY KEY,
+        order_id   TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+        product_id TEXT NOT NULL,
+        qty        INTEGER NOT NULL CHECK (qty > 0),
+        milk       TEXT NOT NULL,
+        cold_foam  BOOLEAN NOT NULL,
+        ice        BOOLEAN NOT NULL,
+        -- Price the server charged, kept so history survives a price change.
+        unit_price INTEGER NOT NULL CHECK (unit_price >= 0)
+      );
+      CREATE INDEX IF NOT EXISTS order_items_order_idx
+        ON order_items (order_id);`,
   },
 ];
 
-async function migrate(): Promise<void> {
-  const db = getPool();
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS users (
-      id         TEXT PRIMARY KEY,
-      email      TEXT NOT NULL UNIQUE,
-      name       TEXT NOT NULL,
-      password   TEXT NOT NULL,
-      role       TEXT NOT NULL DEFAULT 'guest'
-                 CHECK (role IN ('guest', 'admin')),
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
+/** Any constant; shared by every process migrating this database. */
+const MIGRATION_LOCK = 8_273_410_015;
 
-  for (const seed of SEED_USERS) {
-    // ON CONFLICT keeps this idempotent, and means a password changed later
-    // in the database is never reset by a redeploy.
-    await db.query(
-      `INSERT INTO users (id, email, name, password, role)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (email) DO NOTHING`,
-      [
-        `seed-${seed.role}`,
-        seed.email,
-        seed.name,
-        await hashPassword(seed.password),
-        seed.role,
-      ],
-    );
+async function runMigrations(client: PoolClient): Promise<void> {
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id         TEXT PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`);
+
+  const { rows } = await client.query<{ id: string }>(
+    "SELECT id FROM schema_migrations",
+  );
+  const applied = new Set(rows.map((row) => row.id));
+
+  for (const migration of MIGRATIONS) {
+    if (applied.has(migration.id)) continue;
+    await client.query("BEGIN");
+    try {
+      await client.query(migration.sql);
+      await client.query("INSERT INTO schema_migrations (id) VALUES ($1)", [
+        migration.id,
+      ]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    }
+  }
+}
+
+/** Set by seed.ts to avoid a cycle; runs inside the migration lock. */
+let seedHook: ((client: PoolClient) => Promise<void>) | null = null;
+export function registerSeed(hook: (client: PoolClient) => Promise<void>) {
+  seedHook = hook;
+}
+
+async function prepare(): Promise<void> {
+  const client = await getPool().connect();
+  try {
+    // Concurrent CREATE TABLE IF NOT EXISTS can still collide in Postgres,
+    // so only one process may be inside this block at a time.
+    await client.query("SELECT pg_advisory_lock($1)", [MIGRATION_LOCK]);
+    await runMigrations(client);
+    if (seedHook) await seedHook(client);
+  } finally {
+    await client
+      .query("SELECT pg_advisory_unlock($1)", [MIGRATION_LOCK])
+      .catch(() => {});
+    client.release();
   }
 }
 
 let ready: Promise<void> | null = null;
 
-/** Applies the schema and seeds once per process. */
+/** Migrates and seeds once per process; retries on the next call if it fails. */
 export function ensureSchema(): Promise<void> {
   if (!ready) {
-    ready = migrate().catch((error) => {
-      ready = null; // let the next request retry rather than wedge the process
+    ready = prepare().catch((error) => {
+      ready = null;
       throw error;
     });
   }
   return ready;
 }
+
+/* ------------------------------------------------------------------ */
+/* Queries                                                             */
+/* ------------------------------------------------------------------ */
 
 export async function query<T extends object>(
   text: string,
@@ -107,44 +201,21 @@ export async function query<T extends object>(
   return result.rows as T[];
 }
 
-interface UserRow {
-  id: string;
-  email: string;
-  name: string;
-  role: Role;
-}
-
-const PUBLIC_COLUMNS = "id, email, name, role";
-
-export async function findUserById(id: string): Promise<User | null> {
-  const rows = await query<UserRow>(
-    `SELECT ${PUBLIC_COLUMNS} FROM users WHERE id = $1`,
-    [id],
-  );
-  return rows[0] ?? null;
-}
-
-export async function findUserForLogin(
-  email: string,
-): Promise<(UserRow & { password: string }) | null> {
-  const rows = await query<UserRow & { password: string }>(
-    `SELECT ${PUBLIC_COLUMNS}, password FROM users WHERE email = $1`,
-    [email],
-  );
-  return rows[0] ?? null;
-}
-
-export async function createUser(
-  email: string,
-  name: string,
-  password: string,
-): Promise<User | null> {
-  const rows = await query<UserRow>(
-    `INSERT INTO users (id, email, name, password, role)
-     VALUES (gen_random_uuid()::text, $1, $2, $3, 'guest')
-     ON CONFLICT (email) DO NOTHING
-     RETURNING ${PUBLIC_COLUMNS}`,
-    [email, name, await hashPassword(password)],
-  );
-  return rows[0] ?? null; // null means the email was taken
+/** Runs fn in a transaction, rolling back if it throws. */
+export async function withTransaction<T>(
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  await ensureSchema();
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { cartSubtotal } from "@/lib/cart";
 import { money } from "@/lib/format";
 import type { CustomerDetails } from "@/lib/types";
@@ -21,10 +22,14 @@ export function CheckoutModal() {
   const user = useStore((s) => s.user);
   const subtotal = useStore((s) => cartSubtotal(s.cart));
   const placeOrder = useStore((s) => s.placeOrder);
+  // Every hook must run before the early return below.
+  const [busy, setBusy] = useState(false);
+
   if (!user) return null;
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const data = new FormData(e.currentTarget);
     const details: CustomerDetails = {
       recipient: String(data.get("recipient") ?? ""),
@@ -34,7 +39,12 @@ export function CheckoutModal() {
       payment: String(data.get("payment") ?? ""),
       notes: String(data.get("notes") ?? ""),
     };
-    placeOrder(details);
+    setBusy(true);
+    try {
+      await placeOrder(details);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -106,7 +116,7 @@ export function CheckoutModal() {
           Envío: se confirma según cobertura y distancia. El pago en línea está
           en modo demostración; no se realizará ningún cargo.
         </div>
-        <button className="button dark full" type="submit">
+        <button className="button dark full" type="submit" disabled={busy}>
           Confirmar pedido
         </button>
       </form>

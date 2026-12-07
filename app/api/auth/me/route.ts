@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, readSessionToken } from "@/lib/server/auth";
-import { findUserById } from "@/lib/server/db";
+import { findUserById } from "@/lib/server/users";
 import { clearSessionCookie, handleError } from "../_shared";
 
 export async function GET() {

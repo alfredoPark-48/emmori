@@ -2,7 +2,6 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { cartSubtotal } from "@/lib/cart";
 import { DEFAULT_OPTIONS, lineKey, type DrinkOptions } from "@/lib/options";
 import { read, remove, STORAGE_KEYS, write } from "@/lib/storage";
 import type {
@@ -49,8 +48,10 @@ interface StoreState {
   logout: () => Promise<void>;
   /** Restores the signed-in user, and their role, from the session cookie. */
   refreshUser: () => Promise<void>;
-  placeOrder: (details: CustomerDetails) => Order | null;
-  updateOrderStatus: (orderId: string, status: OrderStatus) => void;
+  placeOrder: (details: CustomerDetails) => Promise<Order | null>;
+  updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  /** Loads orders for the session: own orders, or every order for an admin. */
+  refreshOrders: () => Promise<void>;
 }
 
 type Setter = (partial: Partial<StoreState>) => void;
@@ -80,6 +81,7 @@ async function authenticate(
     return false;
   }
   set({ user: body.user });
+  void get().refreshOrders();
   get().closeLayers();
   get().showToast("¡Bienvenida/o a Emmori!");
   return true;
@@ -152,7 +154,7 @@ export const useStore = create<StoreState>()(
         } catch {
           // the cookie may outlive a failed request, but the UI signs out
         }
-        set({ user: null });
+        set({ user: null, orders: [] });
         get().closeLayers();
         get().showToast("Sesión cerrada.");
       },
@@ -163,38 +165,90 @@ export const useStore = create<StoreState>()(
           if (!response.ok) return;
           const body = (await response.json()) as { user: User | null };
           set({ user: body.user });
+          await get().refreshOrders();
         } catch {
           // offline, or the accounts service is down; stay signed out
         }
       },
-      placeOrder: (details) => {
-        const { user, cart, orders } = get();
+      placeOrder: async (details) => {
+        const { user, cart } = get();
         if (!user || cart.length === 0) return null;
-        const order: Order = {
-          id: "EM-" + Date.now().toString().slice(-7),
-          date: new Date().toLocaleString("es-MX"),
-          user: user.email,
-          customer: details,
-          items: cart.map((line) => ({ ...line })),
-          subtotal: cartSubtotal(cart),
-          status: "Pedido recibido",
-          payment: details.payment,
-        };
-        set({
-          orders: [order, ...orders],
-          cart: [],
-          modal: { kind: "confirmation", order },
-        });
-        return order;
+        try {
+          // Only what was ordered is sent. The server prices it from its own
+          // catalogue, so the total here is a preview, not the charge.
+          const response = await fetch("/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items: cart, customer: details }),
+          });
+          const body = (await response.json()) as {
+            order?: Order;
+            error?: string;
+          };
+          if (!response.ok || !body.order) {
+            get().showToast(body.error ?? "No pudimos registrar tu pedido.");
+            return null;
+          }
+          set({
+            orders: [body.order, ...get().orders],
+            cart: [],
+            modal: { kind: "confirmation", order: body.order },
+          });
+          return body.order;
+        } catch {
+          get().showToast("Sin conexión. Inténtalo de nuevo.");
+          return null;
+        }
       },
 
-      updateOrderStatus: (orderId, status) => {
+      refreshOrders: async () => {
+        if (!get().user) {
+          set({ orders: [] });
+          return;
+        }
+        try {
+          const response = await fetch("/api/orders");
+          if (!response.ok) return;
+          const body = (await response.json()) as { orders: Order[] };
+          set({ orders: body.orders });
+        } catch {
+          // keep whatever is on screen
+        }
+      },
+
+      updateOrderStatus: async (orderId, status) => {
+        const previous = get().orders;
+        // Optimistic, then reconciled with what the server actually stored.
         set({
-          orders: get().orders.map((order) =>
+          orders: previous.map((order) =>
             order.id === orderId ? { ...order, status } : order,
           ),
         });
-        get().showToast("Estado actualizado.");
+        try {
+          const response = await fetch(`/api/orders/${orderId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status }),
+          });
+          const body = (await response.json()) as {
+            order?: Order;
+            error?: string;
+          };
+          if (!response.ok || !body.order) {
+            set({ orders: previous });
+            get().showToast(body.error ?? "No pudimos actualizar el estado.");
+            return;
+          }
+          set({
+            orders: get().orders.map((order) =>
+              order.id === orderId ? body.order! : order,
+            ),
+          });
+          get().showToast("Estado actualizado.");
+        } catch {
+          set({ orders: previous });
+          get().showToast("Sin conexión. Inténtalo de nuevo.");
+        }
       },
     }),
     {
@@ -229,10 +283,7 @@ export const useStore = create<StoreState>()(
       // Only the data slice is persisted; UI state is per-visit. The user is
       // deliberately not persisted: identity and role come from the signed
       // session cookie, so an edited browser store cannot grant a role.
-      partialize: (state) => ({
-        cart: state.cart,
-        orders: state.orders,
-      }),
+      partialize: (state) => ({ cart: state.cart }),
       // The server renders with defaults, so hydrating during module init
       // would cause a mismatch. StoreHydration triggers it after mount.
       skipHydration: true,

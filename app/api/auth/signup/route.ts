@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSessionToken } from "@/lib/server/auth";
-import { createUser } from "@/lib/server/db";
+import { createUser } from "@/lib/server/users";
 import { fail, handleError, readCredentials, setSessionCookie } from "../_shared";
 
 export async function POST(request: Request) {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     if (!user) return fail("Ese correo ya está registrado.", 409);
 
     return setSessionCookie(
-      NextResponse.json({ user }),
+      NextResponse.json({ user }, { status: 201 }),
       createSessionToken(user.id),
     );
   } catch (error) {

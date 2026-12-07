@@ -1,6 +1,7 @@
 "use client";
 
-import { money } from "@/lib/format";
+import { useEffect } from "react";
+import { money, orderDate } from "@/lib/format";
 import { PRODUCTS } from "@/lib/products";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
 import { useStore } from "@/store/useStore";
@@ -9,11 +10,18 @@ export function AdminModal() {
   const orders = useStore((s) => s.orders);
   const user = useStore((s) => s.user);
   const updateOrderStatus = useStore((s) => s.updateOrderStatus);
+  const refreshOrders = useStore((s) => s.refreshOrders);
+
+  // Other customers order while the panel is open, so load on mount.
+  const isAdmin = user?.role === "admin";
+  useEffect(() => {
+    if (isAdmin) void refreshOrders();
+  }, [isAdmin, refreshOrders]);
   const total = orders.reduce((sum, order) => sum + order.subtotal, 0);
 
   // The footer only offers this to an admin, but the modal can be opened by
   // other means, so it checks the role it was given rather than assuming.
-  if (user?.role !== "admin") {
+  if (!isAdmin) {
     return (
       <>
         <p className="eyebrow">STORE MANAGEMENT</p>
@@ -52,6 +60,10 @@ export function AdminModal() {
         orders.map((order) => (
           <div className="admin-order" key={order.id}>
             <b>{order.id}</b> · {money(order.subtotal)}
+            <br />
+            <small>
+              {order.user} · {orderDate(order.date)}
+            </small>
             <br />
             <small>
               {order.customer.recipient} · {order.customer.address}

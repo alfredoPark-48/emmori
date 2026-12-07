@@ -56,9 +56,11 @@ personalización se agrupa y suma cantidad. Las reglas viven en
 
 ## Cuentas y roles
 
-Las cuentas viven en PostgreSQL (servicio `Postgres` en Railway). El esquema
-y las cuentas de prueba se crean solos la primera vez que la app consulta la
-base, así que no hay migración manual que correr.
+Las cuentas y los pedidos viven en PostgreSQL (servicio `Postgres` en
+Railway). Las migraciones corren solas la primera vez que la app consulta la
+base, bajo un `pg_advisory_lock` y anotadas en `schema_migrations`, así que
+no hay comando manual que correr y arrancar varias instancias a la vez es
+seguro.
 
 | Rol | Puede | Cuenta de prueba | Contraseña |
 | --- | --- | --- | --- |
@@ -67,6 +69,24 @@ base, así que no hay migración manual que correr.
 
 Quien se registra desde la web siempre queda como `guest`: el rol nunca se
 lee de la petición. Para dar `admin` a alguien, cambia su fila en la base.
+
+El rol se comprueba en el servidor en cada petición, no en el navegador: un
+`guest` que llame directo a la API recibe 403. La copia del usuario que tiene
+el navegador solo sirve para dibujar la interfaz.
+
+## Pedidos
+
+El navegador manda únicamente **qué** se pidió (producto, cantidad, opciones).
+El servidor valida cada línea contra su propio catálogo y calcula el total, de
+modo que un precio alterado en la petición se ignora. Los importes se guardan
+en centavos como enteros, y el precio cobrado queda en cada línea para que el
+historial sobreviva a un cambio de precios.
+
+| Ruta | Quién | Qué hace |
+| --- | --- | --- |
+| `POST /api/orders` | sesión | Crea un pedido para la cuenta de la sesión |
+| `GET /api/orders` | sesión | Sus pedidos; todos si es `admin` |
+| `PATCH /api/orders/:id` | `admin` | Cambia el estado |
 
 Las contraseñas de prueba se pueden sobrescribir con `SEED_ADMIN_PASSWORD` y
 `SEED_GUEST_PASSWORD` antes del primer arranque. **Son credenciales de
@@ -79,6 +99,10 @@ demostración: cámbialas antes de usar esto de verdad.**
 | `DATABASE_URL` | Conexión a PostgreSQL. En Railway es `${{Postgres.DATABASE_URL}}`. |
 | `SESSION_SECRET` | Firma la cookie de sesión. En Railway se genera con `${{secret(48)}}`. |
 
+Para desarrollo local basta un PostgreSQL cualquiera; la conexión usa TLS
+salvo contra `localhost` o la red interna de Railway, y respeta `sslmode` si
+viene en la URL.
+
 Sin `DATABASE_URL` la web funciona, pero las rutas de cuenta responden 503.
 
 ## Estructura
@@ -89,6 +113,7 @@ public/
   products/           # fotografía de producto (3:4) servida por next/image
 app/
   api/auth/           # signup, login, logout, me
+  api/orders/         # crear, listar y actualizar pedidos
   layout.tsx          # fuentes (next/font), metadata, StoreProvider
   page.tsx            # composición de la página
   globals.css         # identidad visual completa
@@ -101,7 +126,10 @@ components/
 lib/
   server/
     auth.ts           # hash scrypt de contraseñas y firma de la sesión
-    db.ts             # pool de PostgreSQL, esquema y cuentas de prueba
+    db.ts             # pool de PostgreSQL, migraciones y transacciones
+    users.ts          # cuentas y cuentas de prueba
+    orders.ts         # pedidos, validación y precios del servidor
+    session.ts        # usuario de la petición, leído de la cookie
   products.ts         # catálogo
   types.ts            # tipos compartidos
   options.ts          # leches, cold foam, hielo y sus recargos
