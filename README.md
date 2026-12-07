@@ -62,10 +62,19 @@ base, bajo un `pg_advisory_lock` y anotadas en `schema_migrations`, así que
 no hay comando manual que correr y arrancar varias instancias a la vez es
 seguro.
 
-| Rol | Puede | Cuenta de prueba | Contraseña |
-| --- | --- | --- | --- |
-| `guest` | Comprar y ver sus pedidos | `guest@emmori.test` | `guest1234` |
-| `admin` | Lo anterior y el panel de administración | `admin@emmori.test` | `admin1234` |
+| Rol | Puede | Cuenta de prueba |
+| --- | --- | --- |
+| `guest` | Comprar y ver sus pedidos | `guest@emmori.test` |
+| `admin` | Lo anterior y el panel de administración | `admin@emmori.test` |
+
+En local las contraseñas son `guest1234` y `admin1234`, y no hay nada que
+configurar. En producción esas no sirven: las contraseñas del repositorio
+dejarían el panel —y con él el nombre, el teléfono y la dirección de cada
+cliente— al alcance de cualquiera que lea el código. Allí cada cuenta se crea
+solo si su contraseña llega por `SEED_ADMIN_PASSWORD` o
+`SEED_GUEST_PASSWORD`; si falta, la cuenta no se crea y queda un aviso en el
+registro. En Railway conviene generarlas con `${{secret(32)}}`, que las deja
+escritas en el panel sin que pasen por ningún otro lado.
 
 Quien se registra desde la web siempre queda como `guest`: el rol nunca se
 lee de la petición. Para dar `admin` a alguien, cambia su fila en la base.
@@ -209,7 +218,8 @@ pantalla. Lo que todavía falta para una tienda de verdad:
 - Nadie avisa al negocio cuando entra un pedido: hay que mirar el panel.
 - No queda registro de quién cambió el estado de cada pedido.
 - Las cuentas de prueba (`admin@emmori.test`, `guest@emmori.test`) se crean
-  solas al arrancar. Cámbialas o quítalas antes de abrir al público.
+  solas al arrancar, con la contraseña que les dé el entorno. Siguen siendo
+  cuentas de demostración: quítalas antes de abrir de verdad.
 
 ## Antes de publicar como tienda real
 

@@ -174,6 +174,16 @@ const MIGRATIONS: ReadonlyArray<{ id: string; sql: string }> = [
     sql: `DELETE FROM orders
             WHERE id IN ('EM-3262422', 'EM-5978383', 'EM-5994827', 'EM-5909681');`,
   },
+  {
+    // The seeded pair was created with the passwords written in the README,
+    // which made the administrator — and every customer's address through
+    // it — open to anyone who read the repository. Removing the rows lets
+    // the seed run again in the same boot and recreate them from the
+    // passwords held in the environment. Their carts and orders go too,
+    // through ON DELETE CASCADE; both are demo accounts.
+    id: "007_reseed_demo_accounts",
+    sql: `DELETE FROM users WHERE id IN ('seed-admin', 'seed-guest');`,
+  },
 ];
 
 /** Any constant; shared by every process migrating this database. */

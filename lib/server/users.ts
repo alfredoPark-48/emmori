@@ -6,37 +6,61 @@ import type { Role, User } from "@/lib/types";
 const PUBLIC_COLUMNS = "id, email, name, role";
 
 /**
- * Demo accounts. Passwords come from the environment where set, so a real
- * deployment can seed its own without the values living in the repository.
+ * Demo accounts, created the first time the database is prepared.
+ *
+ * The built-in passwords exist so local work needs no setup. They are in the
+ * repository, so they must never reach a deployment: anyone reading the
+ * source could sign in as the administrator and see every customer's name,
+ * telephone and address. In production an account is therefore seeded only
+ * when its password is supplied through the environment, and skipped
+ * otherwise.
  */
+function seedPassword(variable: string, local: string): string | null {
+  const supplied = process.env[variable];
+  // An unresolved Railway reference arrives as the literal template text.
+  if (supplied && !supplied.includes("${{")) return supplied;
+  return process.env.NODE_ENV === "production" ? null : local;
+}
+
 const SEED_USERS: ReadonlyArray<{
   id: string;
   email: string;
   name: string;
   role: Role;
-  password: string;
+  variable: string;
+  password: string | null;
 }> = [
   {
     id: "seed-admin",
     email: "admin@emmori.test",
     name: "Admin Emmori",
     role: "admin",
-    password: process.env.SEED_ADMIN_PASSWORD ?? "admin1234",
+    variable: "SEED_ADMIN_PASSWORD",
+    password: seedPassword("SEED_ADMIN_PASSWORD", "admin1234"),
   },
   {
     id: "seed-guest",
     email: "guest@emmori.test",
     name: "Cliente Invitado",
     role: "guest",
-    password: process.env.SEED_GUEST_PASSWORD ?? "guest1234",
+    variable: "SEED_GUEST_PASSWORD",
+    password: seedPassword("SEED_GUEST_PASSWORD", "guest1234"),
   },
 ];
 
 registerSeed(async (client: PoolClient) => {
   for (const seed of SEED_USERS) {
+    if (seed.password === null) {
+      // Said plainly, because the alternative to noticing this is an
+      // administrator nobody can sign in as.
+      console.warn(
+        `[seed] ${seed.email} not created: set ${seed.variable} to seed it.`,
+      );
+      continue;
+    }
     // DO NOTHING, so a password or role changed later in the database is
     // never undone by a redeploy.
-    await client.query(
+    const result = await client.query(
       `INSERT INTO users (id, email, name, password, role)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (email) DO NOTHING`,
@@ -47,6 +71,9 @@ registerSeed(async (client: PoolClient) => {
         await hashPassword(seed.password),
         seed.role,
       ],
+    );
+    console.info(
+      `[seed] ${seed.email} ${result.rowCount ? "created" : "already present"}`,
     );
   }
 });
