@@ -27,11 +27,15 @@ export type Role = "guest" | "admin";
 export interface User {
   id: string;
   email: string;
+  /** Display name: the two parts below joined, maintained by the server. */
   name: string;
+  firstName: string;
+  /** Empty for a single-name account; not everyone has a surname. */
+  lastName: string;
+  /** Digits only, or empty when not given. */
+  phone: string;
   role: Role;
 }
-
-/** Stored credential record. Demo only — plaintext, browser-local. */
 
 export const ORDER_STATUSES = [
   "Pedido recibido",

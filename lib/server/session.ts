@@ -6,7 +6,7 @@ import {
   readSessionToken,
   readVisitorToken,
 } from "./auth";
-import { findUserById } from "./users";
+import { findSessionUser } from "./users";
 import type { CartOwner } from "./cart";
 import type { User } from "@/lib/types";
 
@@ -15,10 +15,9 @@ import type { User } from "@/lib/types";
  * copy is a convenience for rendering and is not trusted for access control.
  */
 export async function currentUser(): Promise<User | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  const userId = readSessionToken(token);
-  if (!userId) return null;
-  return findUserById(userId);
+  const session = readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!session) return null;
+  return findSessionUser(session.id, session.issuedAt);
 }
 
 export async function visitorId(): Promise<string | null> {

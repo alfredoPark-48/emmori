@@ -72,3 +72,6 @@
 .address-options li.is-active{background:var(--cream)}
 .address-options b{display:block;font:400 11px var(--font-sans);color:var(--ink)}
 .address-options small{display:block;font-size:9px;color:var(--muted);margin-top:2px}
+.form-error{background:#fbeceb;color:#8a2f28;border-left:3px solid #c0504a;padding:11px 12px;font-size:10px;line-height:1.6;margin:4px 0 14px}
+.account-action{margin-top:8px;background:#eeeee5}
+.button:disabled{opacity:.5;cursor:not-allowed;transform:none}

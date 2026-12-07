@@ -73,8 +73,18 @@ function createToken(purpose: Purpose, id: string, maxAge: number): string {
   return `${payload}.${sign(purpose, payload)}`;
 }
 
-/** Returns the id, or null if the token is absent, forged or expired. */
-function readToken(purpose: Purpose, token: string | undefined): string | null {
+export interface TokenContents {
+  id: string;
+  /** When the token was issued, derived from its expiry and lifetime. */
+  issuedAt: number;
+}
+
+/** Returns the contents, or null if absent, forged or expired. */
+function readToken(
+  purpose: Purpose,
+  token: string | undefined,
+  maxAge: number,
+): TokenContents | null {
   if (!token) return null;
   const cut = token.lastIndexOf(".");
   if (cut < 1) return null;
@@ -96,20 +106,20 @@ function readToken(purpose: Purpose, token: string | undefined): string | null {
   const id = payload.slice(0, dot);
   const expiresAt = Number(payload.slice(dot + 1));
   if (!id || !Number.isFinite(expiresAt) || expiresAt < Date.now()) return null;
-  return id;
+  return { id, issuedAt: expiresAt - maxAge * 1000 };
 }
 
 export const createSessionToken = (userId: string) =>
   createToken("session", userId, SESSION_MAX_AGE);
 
 export const readSessionToken = (token: string | undefined) =>
-  readToken("session", token);
+  readToken("session", token, SESSION_MAX_AGE);
 
 /** Identifies a cart belonging to someone who has not signed in. */
 export const createVisitorToken = (visitorId: string) =>
   createToken("visitor", visitorId, VISITOR_MAX_AGE);
 
 export const readVisitorToken = (token: string | undefined) =>
-  readToken("visitor", token);
+  readToken("visitor", token, VISITOR_MAX_AGE)?.id ?? null;
 
 export const newVisitorId = () => randomUUID();

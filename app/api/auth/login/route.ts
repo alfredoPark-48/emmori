@@ -21,13 +21,10 @@ export async function POST(request: Request) {
       return fail("Correo o contraseña incorrectos.", 401);
     }
 
-    const user = {
-      id: record.id,
-      email: record.email,
-      name: record.name,
-      role: record.role,
-    };
-    return completeSignIn(NextResponse.json({ user }), user.id);
+    return completeSignIn(
+      NextResponse.json({ user: record.user }),
+      record.user.id,
+    );
   } catch (error) {
     return handleError(error);
   }

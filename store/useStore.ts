@@ -52,12 +52,24 @@ interface StoreState {
   logout: () => Promise<void>;
   /** Restores the signed-in user, and their role, from the session cookie. */
   refreshUser: () => Promise<void>;
+  /** Saves the account card. Resolves to an error to show, or null if saved. */
+  updateProfile: (patch: ProfilePatch) => Promise<string | null>;
   /** Loads everything that belongs to the current session. Call once on mount. */
   load: () => Promise<void>;
   placeOrder: (details: CustomerDetails) => Promise<Order | null>;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
   /** Loads orders for the session: own orders, or every order for an admin. */
   refreshOrders: () => Promise<void>;
+}
+
+export interface ProfilePatch {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string;
+  /** Required by the server when the address or the password changes. */
+  currentPassword?: string;
+  newPassword?: string;
 }
 
 type Setter = (partial: Partial<StoreState>) => void;
@@ -199,6 +211,28 @@ export const useStore = create<StoreState>()((set, get) => ({
     set({ user: null, orders: [], cart: [] });
     get().closeLayers();
     get().showToast("Sesión cerrada.");
+  },
+
+  updateProfile: async (patch) => {
+    let body: { user?: User; error?: string } = {};
+    try {
+      const response = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      body = (await response.json()) as typeof body;
+      if (!response.ok || !body.user) {
+        // Returned rather than shown as a toast: this belongs beside the
+        // field that caused it, where the person is already looking.
+        return body.error ?? "No pudimos guardar los cambios.";
+      }
+    } catch {
+      return "Sin conexión. Inténtalo de nuevo.";
+    }
+    set({ user: body.user });
+    get().showToast("Tus datos quedaron guardados.");
+    return null;
   },
 
   refreshUser: async () => {

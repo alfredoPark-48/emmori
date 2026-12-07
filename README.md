@@ -83,6 +83,33 @@ El rol se comprueba en el servidor en cada petición, no en el navegador: un
 `guest` que llame directo a la API recibe 403. La copia del usuario que tiene
 el navegador solo sirve para dibujar la interfaz.
 
+## La cuenta
+
+Desde «Mi cuenta» se cambian nombre, apellido, teléfono y correo, y se
+elige una contraseña nueva. Todo pasa por `PATCH /api/auth/me`, que valida
+en el servidor: el navegador nunca decide qué es válido.
+
+El nombre y el teléfono se cambian sin más. El correo y la contraseña no:
+cualquiera de los dos basta para quedarse con la cuenta, así que piden la
+contraseña actual. Una sesión robada sigue siendo una sesión robada, pero no
+se convierte en permanente. El formulario solo pide esa contraseña cuando de
+verdad hace falta.
+
+El teléfono se guarda en dígitos, así que `55 1234 5678`, `(55) 1234-5678`
+y `+52 55 1234 5678` terminan iguales. `name` no se escribe a mano: el
+servidor lo arma con las dos partes, y de ahí salen los saludos y el
+checkout.
+
+Cambiar la contraseña cierra la sesión en los demás dispositivos. La fila
+guarda `password_changed_at` y un token emitido antes de esa marca se
+rechaza; al navegador que hizo el cambio se le entrega uno nuevo en la misma
+respuesta, para que no se cierre la sesión donde se acaba de cambiar.
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /api/auth/me` | Quién es la sesión actual |
+| `PATCH /api/auth/me` | Guarda la tarjeta de la cuenta |
+
 ## La bolsa
 
 La bolsa vive en PostgreSQL, nunca en el navegador. Quien no ha entrado

@@ -69,6 +69,7 @@ export function CheckoutModal() {
             <input
               id="co-phone"
               name="phone"
+              defaultValue={user.phone}
               required
               inputMode="tel"
               placeholder="55 0000 0000"
@@ -88,7 +89,11 @@ export function CheckoutModal() {
           </div>
           <div className="field">
             <label htmlFor="co-payment">Forma de pago</label>
-            <select id="co-payment" name="payment" defaultValue={PAYMENT_OPTIONS[0]}>
+            <select
+              id="co-payment"
+              name="payment"
+              defaultValue={PAYMENT_OPTIONS[0]}
+            >
               {PAYMENT_OPTIONS.map((option) => (
                 <option key={option} value={option}>
                   {PAYMENT_LABELS[option] ?? option}

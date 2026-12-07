@@ -184,6 +184,45 @@ const MIGRATIONS: ReadonlyArray<{ id: string; sql: string }> = [
     id: "007_reseed_demo_accounts",
     sql: `DELETE FROM users WHERE id IN ('seed-admin', 'seed-guest');`,
   },
+  {
+    // A name in two parts, a telephone, and the moment the password last
+    // changed.
+    //
+    // The three profile columns stay nullable even though the application
+    // treats a first name as required. A deployment overlaps old and new
+    // containers for a few seconds, and the old one inserts without them;
+    // a NOT NULL here would fail those writes. Every write goes through
+    // createUser or updateProfile, so the rule lives there instead.
+    //
+    // password_changed_at is what makes changing a password end the other
+    // sessions: a token issued before it is refused.
+    id: "008_user_profile",
+    sql: `
+      ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS first_name TEXT,
+        ADD COLUMN IF NOT EXISTS last_name  TEXT,
+        ADD COLUMN IF NOT EXISTS phone      TEXT,
+        ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ
+            NOT NULL DEFAULT now();
+
+      -- now() is right for rows added from here on, but for rows that
+      -- already exist it would be newer than every session token in
+      -- circulation and sign everybody out on deploy. Their passwords have
+      -- not changed, so the moment the account was created is the honest
+      -- value and leaves those sessions standing.
+      UPDATE users SET password_changed_at = created_at;
+
+      UPDATE users
+         SET first_name = CASE
+               WHEN position(' ' in name) > 0
+               THEN substring(name from 1 for position(' ' in name) - 1)
+               ELSE name END,
+             last_name = CASE
+               WHEN position(' ' in name) > 0
+               THEN NULLIF(trim(substring(name from position(' ' in name) + 1)), '')
+               ELSE NULL END
+       WHERE first_name IS NULL;`,
+  },
 ];
 
 /** Any constant; shared by every process migrating this database. */
