@@ -1,18 +1,17 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { getCart } from "@/lib/server/cart";
-import { InvalidOrder, priceCart } from "@/lib/server/orders";
+import { findPayableOrder } from "@/lib/server/orders";
 import { currentUser } from "@/lib/server/session";
 import { optionsSummary } from "@/lib/options";
 import { productById } from "@/lib/products";
 
 /**
- * Creates a Stripe Checkout Session for the embedded payment form and hands
- * back its client secret.
+ * Creates a Stripe Checkout Session for an order and hands back its client
+ * secret.
  *
- * Signing in is required, as it is for every other write here and for the
- * checkout itself, so the endpoint cannot be used anonymously to open
- * sessions against the Stripe account.
+ * Signing in is required, as it is for every other write here, and the order
+ * is looked up against that account, so an order id from somewhere else
+ * cannot be used to open a payment against somebody else's order.
  */
 
 // Pinned rather than left to the SDK, so upgrading the package cannot move
@@ -24,7 +23,7 @@ const API_VERSION = "2026-11-18.endive";
 /** The shop prices in Mexican pesos, and unit_amount is in centavos. */
 const CURRENCY = "mxn";
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const user = await currentUser();
     if (!user) {
@@ -40,14 +39,42 @@ export async function POST() {
       );
     }
 
-    // The same cart and the same prices the order will be written from. The
-    // browser sends nothing: not the drinks, not the quantities, not the
-    // money. Delivery is quoted separately by the shop and is not part of
-    // this, exactly as it is not part of the order's subtotal.
-    const priced = priceCart(await getCart({ userId: user.id }));
+    const body = (await request.json().catch(() => ({}))) as {
+      orderId?: unknown;
+    };
+    const orderId = typeof body.orderId === "string" ? body.orderId : "";
+    if (!orderId) {
+      return NextResponse.json(
+        { error: "Falta el pedido a pagar." },
+        { status: 400 },
+      );
+    }
 
-    const lineItems = priced.map((line) => {
-      const product = productById(line.id);
+    // The amount comes from what the order already recorded, which is what
+    // the catalogue priced when it was placed. The browser sends an id and
+    // nothing else: not the drinks, not the quantities, not the money.
+    const order = await findPayableOrder(orderId, user.id);
+    if (!order) {
+      return NextResponse.json(
+        { error: "No encontramos ese pedido." },
+        { status: 404 },
+      );
+    }
+    if (order.paidAt) {
+      return NextResponse.json(
+        { error: "Ese pedido ya está pagado." },
+        { status: 409 },
+      );
+    }
+    if (order.lines.length === 0) {
+      return NextResponse.json(
+        { error: "Ese pedido no tiene productos." },
+        { status: 400 },
+      );
+    }
+
+    const lineItems = order.lines.map((line) => {
+      const product = productById(line.productId);
       return {
         quantity: line.qty,
         price_data: {
@@ -57,14 +84,18 @@ export async function POST() {
           // fixed Price could only ever be right for one combination.
           unit_amount: line.unitPrice,
           product_data: {
-            name: `${product?.name ?? line.id} (${optionsSummary(line.options)})`,
+            name: `${product?.name ?? line.productId} (${optionsSummary(line.options)})`,
           },
         },
       };
     });
 
     const stripe = new Stripe(secretKey, { apiVersion: API_VERSION });
-    const domain = process.env.DOMAIN ?? "http://localhost:3000";
+    const domain =
+      process.env.DOMAIN ??
+      (process.env.RAILWAY_PUBLIC_DOMAIN
+        ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
+        : "http://localhost:3000");
 
     const session = await stripe.checkout.sessions.create({
       ui_mode: "form",
@@ -74,18 +105,17 @@ export async function POST() {
       automatic_tax: { enabled: false },
       submit_type: "auto",
       integration_identifier: "custom_embedded_web_0001",
-      // TODO: placeholder. See STRIPE_INTEGRATION_TODO.md.
       return_url: `${domain}/return?session_id={CHECKOUT_SESSION_ID}`,
       line_items: lineItems,
+      // How the webhook knows what it is confirming. Both are set: the
+      // reference is the documented place for it, and the metadata survives
+      // being read from an event whose shape expands later.
+      client_reference_id: order.id,
+      metadata: { orderId: order.id },
     });
 
     return NextResponse.json({ client_secret: session.client_secret });
   } catch (error) {
-    // An empty bag, or a drink taken off the menu while it sat there. That
-    // is the customer's situation to fix, not a fault.
-    if (error instanceof InvalidOrder) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
     console.error("[stripe]", error);
     return NextResponse.json(
       { error: "No pudimos iniciar el pago." },

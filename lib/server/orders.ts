@@ -1,6 +1,11 @@
 import type { PoolClient } from "pg";
 import { query, withTransaction } from "./db";
-import { DEFAULT_OPTIONS, type MilkId, optionsSurcharge } from "@/lib/options";
+import {
+  DEFAULT_OPTIONS,
+  type DrinkOptions,
+  type MilkId,
+  optionsSurcharge,
+} from "@/lib/options";
 import { takeCartForOrder } from "./cart";
 import { productById } from "@/lib/products";
 import {
@@ -32,7 +37,9 @@ export class InvalidOrder extends Error {
  * order, and the amount taken from a card is the worst place to find a
  * disagreement.
  */
-export function priceCart(lines: CartLine[]): Array<CartLine & { unitPrice: number }> {
+export function priceCart(
+  lines: CartLine[],
+): Array<CartLine & { unitPrice: number }> {
   if (lines.length === 0) throw new InvalidOrder("Tu bolsa está vacía.");
 
   return lines.map((line) => {
@@ -203,6 +210,112 @@ export async function createOrder(
       })),
     );
   });
+}
+
+/** One line of an order, priced as it was when the order was placed. */
+export interface PayableLine {
+  productId: string;
+  qty: number;
+  options: DrinkOptions;
+  unitPrice: number;
+}
+
+export interface PayableOrder {
+  id: string;
+  subtotal: number;
+  paidAt: Date | null;
+  lines: PayableLine[];
+}
+
+/**
+ * An order a signed-in person is allowed to pay for.
+ *
+ * Scoped to the user, so an order id guessed or copied from somewhere else
+ * cannot be used to open a payment against somebody else's order.
+ */
+export async function findPayableOrder(
+  orderId: string,
+  userId: string,
+): Promise<PayableOrder | null> {
+  const found = await query<{
+    id: string;
+    subtotal: number;
+    paid_at: Date | null;
+  }>(
+    "SELECT id, subtotal, paid_at FROM orders WHERE id = $1 AND user_id = $2",
+    [orderId, userId],
+  );
+  const order = found[0];
+  if (!order) return null;
+
+  const items = await query<ItemRow>(
+    `SELECT order_id, product_id, qty, milk, cold_foam, ice, unit_price
+       FROM order_items WHERE order_id = $1 ORDER BY id`,
+    [orderId],
+  );
+
+  return {
+    id: order.id,
+    subtotal: order.subtotal,
+    paidAt: order.paid_at,
+    lines: items.map((row) => ({
+      productId: row.product_id,
+      qty: row.qty,
+      unitPrice: row.unit_price,
+      options: {
+        milk: row.milk as MilkId,
+        coldFoam: row.cold_foam,
+        ice: row.ice,
+      },
+    })),
+  };
+}
+
+export type PaymentOutcome = "recorded" | "already-recorded" | "unknown-order";
+
+/**
+ * Records that an order was paid.
+ *
+ * Written to be safe to call twice, because Stripe will call twice: a
+ * webhook is delivered at least once, and a delivery that times out is
+ * retried. The update only matches an order that is not yet paid, so the
+ * second call changes nothing and still answers successfully.
+ */
+export async function markOrderPaid(
+  orderId: string,
+  sessionId: string,
+): Promise<PaymentOutcome> {
+  const updated = await query<{ id: string }>(
+    `UPDATE orders
+        SET paid_at = now(),
+            status = 'Pago confirmado',
+            stripe_session_id = $2
+      WHERE id = $1 AND paid_at IS NULL
+      RETURNING id`,
+    [orderId, sessionId],
+  );
+  if (updated[0]) return "recorded";
+
+  // Nothing moved: either this is a repeat of a payment already recorded,
+  // or the id does not name an order of ours at all.
+  const existing = await query<{ stripe_session_id: string | null }>(
+    "SELECT stripe_session_id FROM orders WHERE id = $1",
+    [orderId],
+  );
+  const current = existing[0];
+  if (!current) return "unknown-order";
+
+  if (current.stripe_session_id !== sessionId) {
+    // A second, different payment landed on an order already paid for. The
+    // money is real and nobody is watching the database, so say so loudly:
+    // somebody has probably been charged twice and is owed a refund.
+    console.error(
+      `[stripe] order ${orderId} is already paid by session ` +
+        `${current.stripe_session_id}, but ${sessionId} also paid. ` +
+        "Check for a double charge.",
+    );
+  }
+  return "already-recorded";
 }
 
 export async function listOrdersForUser(userId: string): Promise<Order[]> {

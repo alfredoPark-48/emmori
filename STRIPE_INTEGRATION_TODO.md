@@ -78,8 +78,14 @@ line item, or as `shipping_options`, whenever it becomes a real number.
    | Variable | Where it is read | Notes |
    | --- | --- | --- |
    | `STRIPE_SECRET_KEY` | Server only | `sk_test_...`. Must **never** carry the `NEXT_PUBLIC_` prefix. |
+| `STRIPE_WEBHOOK_SECRET` | Server only | `whsec_...`, from the webhook endpoint in the Dashboard or from `stripe listen`. Without it the webhook refuses every delivery and **nothing is ever marked paid**. |
    | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Browser | `pk_test_...`. Next.js only exposes variables to the browser with this prefix, so it is required here. |
-   | `DOMAIN` | Server | Base URL for `return_url`, e.g. `https://emmori.up.railway.app` or `http://localhost:3000`. |
+   | `DOMAIN` | Server | Base URL for `return_url`. Falls back to Railway's own `RAILWAY_PUBLIC_DOMAIN`, then to localhost, so an unset value in production no longer sends people to their own machine. |
+
+3. Point a webhook endpoint at `https://<your-domain>/api/webhooks/stripe`
+   and subscribe it to `checkout.session.completed` and
+   `checkout.session.async_payment_succeeded`. Locally:
+   `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
 
    Get the keys from <https://dashboard.stripe.com/test/apikeys>. Keep them
    out of the repository.
@@ -90,6 +96,7 @@ line item, or as `shipping_options`, whenever it becomes a real number.
 app/api/checkout/route.ts   POST — creates the Checkout Session, returns its client secret
 app/pago/page.tsx           The page that mounts the embedded payment form
 app/return/page.tsx         Where Stripe sends people back to afterwards
+app/api/webhooks/stripe/    POST — the only thing that marks an order paid
 ```
 
 Nothing else was changed. The existing checkout modal, orders and cart are
@@ -141,10 +148,39 @@ having moved, and that must not read as a receipt.
 while it works, and `cacheComponents` rejects a clock read in a prerender,
 so without it the page renders its loading state and then hangs. Keep it.
 
-**The page reports a payment; it does not record one.** No order is written
-when someone pays, which is what the fulfilment note below is about. For
-now the session reference shown on the page is the only thread back to the
-money, which is why the page tells people to keep it.
+The page reports what Stripe says; the webhook is what records it. The two
+can briefly disagree, because somebody can get back here before the webhook
+lands. That is fine: the page is telling them about their payment, and
+«Mis pedidos» is where the recorded state lives.
+
+## How an order gets paid
+
+1. The order is placed as it always was, and the bag is emptied. Its status
+   is `Pedido recibido` and `paid_at` is null.
+2. The confirmation offers **Pagar ahora**, which goes to
+   `/pago?order=EM-...`.
+3. `POST /api/checkout` prices that **order**, not the cart. The cart is
+   already empty by then, which is why it could never have been the source.
+   The session carries `client_reference_id` and `metadata.orderId`.
+4. The customer pays in the embedded form.
+5. Stripe calls the webhook. It verifies the signature, checks
+   `payment_status` really is `paid`, and sets `paid_at`, `status` to
+   `Pago confirmado`, and `stripe_session_id`.
+
+Nobody signs in to the webhook: the signature is the authentication. An
+unsigned or wrongly-signed delivery is refused with 400 and its body is
+never read, because anyone can post to that address and a forged body
+claiming an order was paid is exactly what they would send.
+
+It is safe to call twice, because Stripe will call twice. The update only
+matches an order that is not yet paid, so a retry changes nothing and still
+answers 200. A delivery that fails on our side answers 500 so Stripe
+retries; one we simply do not act on answers 200 so it stops.
+
+If a second, different session reports paying an order that is already
+paid, the handler logs an error naming both sessions. That is a probable
+double charge and somebody is owed a refund — no code should decide that
+quietly.
 
 ## Testing
 
@@ -163,21 +199,19 @@ More at <https://docs.stripe.com/testing>.
 
 ## Next steps
 
-1. Replace the placeholders in the table at the top.
-2. Link to `/pago` from the checkout flow. Nothing navigates there yet, and
-   there is a decision in the way: placing an order empties the cart, and
-   `/api/checkout` prices the cart, so paying has to happen **before** the
-   order is placed or there is nothing left to charge. Either move payment
-   ahead of the order, or give the session an order to read from.
-3. **Fulfilment.** Nothing currently marks an order paid. A Stripe webhook on
-   `checkout.session.completed` is the reliable signal; the return page is
-   not, because someone can close the tab before reaching it. This app
-   already records orders in Postgres with a status, so a webhook would set
-   that status. The session carries no reference to a cart or an order yet;
-   `metadata` or `client_reference_id` is where that link belongs, and the
-   webhook will need it to know what it is confirming.
-4. Reconcile with the existing "Pago en línea (demostración)" option in the
-   checkout modal, which does not charge anything.
+1. Confirm `mode`, the only remaining placeholder in the table at the top.
+2. **Charge for delivery.** Still not charged, here or in the order's
+   subtotal, so the two agree — but it is real money not being collected.
+   Another line item, or `shipping_options`.
+3. **An order left unpaid stays unpaid forever.** Choosing «Pagar después»,
+   or closing the tab, leaves an order nobody will chase. There is no
+   expiry, no reminder, and no way for the customer to return to paying it
+   from «Mis pedidos». Worth a link there at least.
+4. **Refunds and cancellations** have no path at all. Cancelling a paid
+   order in the admin screen does not return the money.
+5. Repeated `POST /api/checkout` for one order opens a new Stripe session
+   each time. Harmless — only one can be paid before the order is marked —
+   but it litters the Dashboard.
 
 ## Resources
 

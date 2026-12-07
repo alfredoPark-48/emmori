@@ -21,7 +21,13 @@ export const metadata: Metadata = {
 const API_VERSION = "2026-11-18.endive";
 
 type Outcome =
-  | { state: "paid"; amount: number | null; email: string | null; ref: string }
+  | {
+      state: "paid";
+      amount: number | null;
+      email: string | null;
+      ref: string;
+      orderId: string | null;
+    }
   | { state: "unpaid" }
   | { state: "expired" }
   | { state: "unknown"; detail: string };
@@ -52,6 +58,8 @@ async function readOutcome(sessionId: string | undefined): Promise<Outcome> {
         amount: session.amount_total,
         email: session.customer_details?.email ?? null,
         ref: session.id,
+        orderId:
+          session.client_reference_id ?? session.metadata?.orderId ?? null,
       };
     }
     if (session.status === "expired") return { state: "expired" };
@@ -109,6 +117,12 @@ async function Outcome({
             confirmarte el costo de envío según tu zona.
           </p>
           <div className="notice">
+            {outcome.orderId && (
+              <>
+                Pedido: <b>{outcome.orderId}</b>
+                <br />
+              </>
+            )}
             {outcome.amount !== null && (
               <>
                 Pagado: <b>{money(outcome.amount / 100)}</b>
@@ -124,8 +138,8 @@ async function Outcome({
             Referencia: <b>{outcome.ref}</b>
           </div>
           <p>
-            Guarda esa referencia. Es con lo que podemos localizar tu pago si
-            necesitas escribirnos.
+            Puedes seguir tu pedido en «Mis pedidos». Si necesitas escribirnos,
+            esa referencia es con lo que localizamos tu pago.
           </p>
         </>
       )}

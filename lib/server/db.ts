@@ -223,6 +223,20 @@ const MIGRATIONS: ReadonlyArray<{ id: string; sql: string }> = [
                ELSE NULL END
        WHERE first_name IS NULL;`,
   },
+  {
+    id: "009_order_payments",
+    sql: `
+      ALTER TABLE orders
+        ADD COLUMN IF NOT EXISTS stripe_session_id TEXT,
+        ADD COLUMN IF NOT EXISTS paid_at           TIMESTAMPTZ;
+
+      -- One order per Stripe session, so a replayed webhook cannot hang a
+      -- second order off a payment that was only made once. Postgres lets
+      -- NULLs repeat in a unique index, which is what keeps every order
+      -- paid in cash out of the way.
+      CREATE UNIQUE INDEX IF NOT EXISTS orders_stripe_session_idx
+        ON orders (stripe_session_id);`,
+  },
 ];
 
 /** Any constant; shared by every process migrating this database. */

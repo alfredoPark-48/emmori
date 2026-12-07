@@ -7,16 +7,12 @@ import { money } from "@/lib/format";
 import type { CustomerDetails } from "@/lib/types";
 import { useStore } from "@/store/useStore";
 
-const PAYMENT_OPTIONS = [
-  "Pago al recibir",
-  "Transferencia",
-  "Pago en línea (demostración)",
-];
+const PAYMENT_OPTIONS = ["Pago al recibir", "Transferencia", "Pago en línea"];
 
 const PAYMENT_LABELS: Record<string, string> = {
   "Pago al recibir": "Pago al recibir (coordinar)",
   Transferencia: "Transferencia (coordinar por WhatsApp)",
-  "Pago en línea (demostración)": "Pago en línea (demostración)",
+  "Pago en línea": "Pago en línea (tarjeta)",
 };
 
 export function CheckoutModal() {
@@ -114,8 +110,8 @@ export function CheckoutModal() {
         <div className="notice">
           Subtotal: <b>{money(subtotal)}</b>
           <br />
-          Envío: se confirma según cobertura y distancia. El pago en línea está
-          en modo demostración; no se realizará ningún cargo.
+          Envío: se confirma según cobertura y distancia. Si eliges pago en
+          línea, al confirmar te llevamos a pagar con tarjeta.
         </div>
         <button className="button dark full" type="submit" disabled={busy}>
           Confirmar pedido
