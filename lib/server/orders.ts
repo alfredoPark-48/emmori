@@ -26,8 +26,13 @@ export class InvalidOrder extends Error {
  * Prices the cart the server is holding. The browser sends no items and no
  * money: what is ordered comes from cart_items and what it costs comes from
  * the catalogue, so neither can be dictated by a request.
+ *
+ * Exported because the payment has to be charged from these same numbers.
+ * Anything that works the price out a second time can disagree with the
+ * order, and the amount taken from a card is the worst place to find a
+ * disagreement.
  */
-function priceCart(lines: CartLine[]): Array<CartLine & { unitPrice: number }> {
+export function priceCart(lines: CartLine[]): Array<CartLine & { unitPrice: number }> {
   if (lines.length === 0) throw new InvalidOrder("Tu bolsa está vacía.");
 
   return lines.map((line) => {

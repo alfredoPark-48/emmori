@@ -16,7 +16,6 @@ The following values are placeholders and must be updated before going live.
 | --- | --- | --- |
 | `mode` | `payment` | `"payment"` for one-time charges, `"subscription"` for recurring billing. Drinks are one-time, so `payment` is almost certainly right. |
 | `return_url` | `${DOMAIN}/return?session_id={CHECKOUT_SESSION_ID}` | The real page people land on after paying. Keep the `{CHECKOUT_SESSION_ID}` template. **`/return` does not exist in this app yet** — either build it or point this at a page that does. |
-| `line_items[].price` | `price_...` | A real Price ID from the [Stripe Dashboard](https://dashboard.stripe.com/prices) or API. See "The pricing mismatch" below before wiring this up. |
 
 ## Configured parameters
 
@@ -40,23 +39,31 @@ correctly. Do not change them by hand; change them in Studio.
 when `mode` is `"subscription"`. The session is `"payment"`, so it is left
 out. Add it if these ever become subscriptions.
 
-## The pricing mismatch — read before going live
+## Pricing
 
-This store already prices a cart on the server, from its own catalogue, in
-`lib/server/orders.ts` (`priceCart`). That exists so the amount charged can
-never be set by the browser.
+The session charges the cart the server is holding, priced by the same
+`priceCart` in `lib/server/orders.ts` that the order is written from. One
+source of truth: the amount taken from a card and the amount recorded
+against the order cannot drift apart.
 
-The Checkout Session as written ignores that and sends a single fixed Price
-ID. **Wiring a real Price ID into it would mean two sources of truth for
-what a drink costs**, and the one Stripe charges would not be the one the
-order records.
+`line_items` are built with `price_data` rather than a Price ID from the
+Dashboard. A drink's cost depends on its milk and whether it has cold foam,
+so a fixed Price could only ever be right for one combination. Amounts are
+sent in centavos, currency `mxn`, and the line name carries the
+customisation so it reads properly on the receipt:
 
-The fix is to build `line_items` from the server cart with `price_data`
-rather than a fixed `price`, using the amounts `priceCart` already works
-out, including the milk and cold-foam surcharges. That keeps one source of
-truth and keeps the amount out of the browser's hands. This was left out
-because the brief asked for the Checkout Session parameters and nothing
-more.
+```
+line_items[0][price_data][unit_amount] = 10500
+line_items[0][price_data][product_data][name] = Classic Matcha Latte (Avena · Cold foam · Con hielo)
+```
+
+The browser sends nothing: not the drinks, not the quantities, not the
+money. An empty bag answers 400, as does a drink withdrawn from the menu
+while it sat there.
+
+**Delivery is not charged here.** The shop quotes it by zone, and it is not
+in the order's subtotal either, so the two still agree. Add it as another
+line item, or as `shipping_options`, whenever it becomes a real number.
 
 ## Setup
 
@@ -129,15 +136,16 @@ More at <https://docs.stripe.com/testing>.
 ## Next steps
 
 1. Replace the placeholders in the table at the top.
-2. Decide the pricing approach — see "The pricing mismatch".
-3. Build the return page, or point `return_url` at a real one.
-4. Link to `/pago` from the checkout flow. Nothing navigates there yet.
-5. **Fulfilment.** Nothing currently marks an order paid. A Stripe webhook on
+2. Build the return page, or point `return_url` at a real one.
+3. Link to `/pago` from the checkout flow. Nothing navigates there yet.
+4. **Fulfilment.** Nothing currently marks an order paid. A Stripe webhook on
    `checkout.session.completed` is the reliable signal; the return page is
    not, because someone can close the tab before reaching it. This app
    already records orders in Postgres with a status, so a webhook would set
-   that status.
-6. Reconcile with the existing "Pago en línea (demostración)" option in the
+   that status. The session carries no reference to a cart or an order yet;
+   `metadata` or `client_reference_id` is where that link belongs, and the
+   webhook will need it to know what it is confirming.
+5. Reconcile with the existing "Pago en línea (demostración)" option in the
    checkout modal, which does not charge anything.
 
 ## Resources
